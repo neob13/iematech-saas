@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { MapPin, Activity, TrendingUp, Droplets, Layers, ShieldAlert, ShieldCheck } from "lucide-react"
+import Sidebar from "../../components/Sidebar"
 
 interface Sample {
   id: string
@@ -30,22 +31,19 @@ export default function DashboardPage() {
       .catch(() => setLoading(false))
   }, [])
 
-  // Calcular estatísticas reais dos dados
+  const chuvaSamples = samples.filter((s) => s.estacao === "chuva")
+  const secaSamples = samples.filter((s) => s.estacao === "seca")
+
   const stats = {
     totalAmostras: samples.length,
     totalROIs: new Set(samples.map((s) => s.id.replace("_chuva", "").replace("_seca", ""))).size,
-    areaTotalAgua: samples
-      .filter((s) => s.estacao === "chuva")
-      .reduce((acc, s) => acc + s.pct_agua, 0)
-      .toFixed(2),
-    mediaAguaChuva: (
-      samples.filter((s) => s.estacao === "chuva").reduce((acc, s) => acc + s.pct_agua, 0) /
-      samples.filter((s) => s.estacao === "chuva").length
-    ).toFixed(1),
-    mediaAguaSeca: (
-      samples.filter((s) => s.estacao === "seca").reduce((acc, s) => acc + s.pct_agua, 0) /
-      samples.filter((s) => s.estacao === "seca").length
-    ).toFixed(1),
+    areaTotalAgua: chuvaSamples.reduce((acc, s) => acc + s.pct_agua, 0).toFixed(2),
+    mediaAguaChuva: chuvaSamples.length > 0
+      ? (chuvaSamples.reduce((acc, s) => acc + s.pct_agua, 0) / chuvaSamples.length).toFixed(1)
+      : "0.0",
+    mediaAguaSeca: secaSamples.length > 0
+      ? (secaSamples.reduce((acc, s) => acc + s.pct_agua, 0) / secaSamples.length).toFixed(1)
+      : "0.0",
     acuraciaModelo: 98.29,
     melhorDice: 0.9869,
     melhorIoU: 0.9743
@@ -77,7 +75,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Cards de métricas principais */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 mb-8">
           <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
             <div className="flex items-center justify-between">
@@ -136,7 +133,6 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Mapa de Goiás */}
           <div className="lg:col-span-2 bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
               <MapPin className="w-5 h-5 text-red-600" />
@@ -144,14 +140,12 @@ export default function DashboardPage() {
             </h2>
             <div className="relative h-80 w-full bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden">
               <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                {/* Contorno simplificado de Goiás */}
                 <path
                   d="M20,30 Q40,20 60,30 Q80,40 75,60 Q70,80 50,90 Q30,80 25,60 Q20,40 20,30"
                   fill="none"
                   stroke="#3b82f6"
                   strokeWidth="2"
                 />
-                {/* Pontos de amostras */}
                 {samples.map((s, i) => {
                   const x = 30 + ((s.lon + 52) / 12) * 50
                   const y = 70 - ((s.lat + 19) / 12) * 50
@@ -185,7 +179,6 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Tipos de corpos d'água */}
           <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900 mb-6">Tipos de Corpos d'Água</h2>
             <div className="space-y-3">
@@ -206,21 +199,20 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ))}
-              ))}
+              }]
             </div>
           </div>
 
-          {/* Comparativo sazonal */}
           <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900 mb-6">Variação Sazonal</h2>
             <div className="flex items-end gap-2 h-48">
-              {[stats.mediaAguaChuva, stats.mediaAguaSeca].map((val, i) => (
+              {[parseFloat(stats.mediaAguaChuva), parseFloat(stats.mediaAguaSeca)].map((val, i) => (
                 <div key={i} className="flex flex-col items-center gap-1 w-24">
                   <div
                     className={`w-full rounded-t-lg transition-all duration-500 ${
                       i === 0 ? "bg-blue-500" : "bg-orange-500"
                     }`}
-                    style={{ height: `${(parseFloat(val) / 100) * 100}%` }}
+                    style={{ height: `${(val / 100) * 100}%` }}
                   />
                   <span className="text-xs text-gray-500">{i === 0 ? "Chuva" : "Seca"}</span>
                   <span className="text-sm font-bold">{val}%</span>

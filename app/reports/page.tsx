@@ -39,7 +39,7 @@ export default function ReportsPage() {
       data: "26/11/2026",
       tipo: "Técnico",
       download: "history_unet.csv",
-      descricao": "Curvas de perda e métricas ao longo de 43 épocas"
+      descricao: "Curvas de perda e métricas ao longo de 43 épocas"
     },
     {
       nome: "Metadados do iematech_dataset",

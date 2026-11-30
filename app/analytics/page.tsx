@@ -54,6 +54,9 @@ export default function AnalyticsPage() {
   const cores = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"]
 
   const getMelhorCheckpoint = () => {
+    if (historico.length === 0) return {
+      epoch: 0, lr: 0, train_loss: 0, train_dice: 0, val_loss: 0, val_iou: 0, val_dice: 0, val_mae: 0
+    }
     return historico.reduce((melhor, atual) =>
       atual.val_dice > melhor.val_dice ? atual : melhor
     )
