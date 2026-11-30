@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState, useMemo, useCallback } from "react"
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet"
 import L from "leaflet"
 import { useMapEvents } from "react-leaflet"
@@ -9,78 +9,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
-const MARKER_ICONS: Record<string, L.Icon> = {
-  reservatorio_grande: L.divIcon({
-    className: "custom-div-icon",
-    html: `<div style="background:#3b82f6;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:12px;color:white;font-weight:bold;">💧</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    popupAnchor: [0, -14],
-  }),
-  reservatorio_medio: L.divIcon({
-    className: "custom-div-icon",
-    html: `<div style="background:#f59e0b;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:10px;color:white;font-weight:bold;">💧</div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
-    popupAnchor: [0, -12],
-  }),
-  acude_rural: L.divIcon({
-    className: "custom-div-icon",
-    html: `<div style="background:#10b981;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:10px;color:white;font-weight:bold;">💧</div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-    popupAnchor: [0, -11],
-  }),
-  rio_largo: L.divIcon({
-    className: "custom-div-icon",
-    html: `<div style="background:#8b5cf6;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:12px;color:white;font-weight:bold;">💧</div>`,
-    iconSize: [26, 26],
-    iconAnchor: [13, 13],
-    popupAnchor: [0, -13],
-  }),
-  hard_negative_urbano: L.divIcon({
-    className: "custom-div-icon",
-    html: `<div style="background:#ef4444;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:10px;color:white;font-weight:bold;">✖</div>`,
-    iconSize: [20, 20],
-    iconAnchor: [10, 10],
-    popupAnchor: [0, -10],
-  }),
-  rio_medio: L.divIcon({
-    className: "custom-div-icon",
-    html: `<div style="background:#6366f1;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:10px;color:white;font-weight:bold;">💧</div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
-    popupAnchor: [0, -12],
-  }),
-  rio_periurbano: L.divIcon({
-    className: "custom-div-icon",
-    html: `<div style="background:#ec4899;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:10px;color:white;font-weight:bold;">💧</div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-    popupAnchor: [0, -11],
-  }),
-  manancial: L.divIcon({
-    className: "custom-div-icon",
-    html: `<div style="background:#14b8a6;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:10px;color:white;font-weight:bold;">💧</div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-    popupAnchor: [0, -11],
-  }),
-  rio_planicie: L.divIcon({
-    className: "custom-div-icon",
-    html: `<div style="background:#a855f7;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:10px;color:white;font-weight:bold;">💧</div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
-    popupAnchor: [0, -12],
-  }),
-  rio_cerrado: L.divIcon({
-    className: "custom-div-icon",
-    html: `<div style="background:#059669;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:10px;color:white;font-weight:bold;">💧</div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-    popupAnchor: [0, -11],
-  }),
-}
+const MARKER_TYPES = [
+  { tipo: "reservatorio_grande", cor: "#3b82f6", texto: "💧", tamanho: [28, 28] },
+  { tipo: "reservatorio_medio", cor: "#f59e0b", texto: "💧", tamanho: [24, 24] },
+  { tipo: "acude_rural", cor: "#10b981", texto: "💧", tamanho: [22, 22] },
+  { tipo: "rio_largo", cor: "#8b5cf6", texto: "💧", tamanho: [26, 26] },
+  { tipo: "hard_negative_urbano", cor: "#ef4444", texto: "✖", tamanho: [20, 20] },
+  { tipo: "rio_medio", cor: "#6366f1", texto: "💧", tamanho: [24, 24] },
+  { tipo: "rio_periurbano", cor: "#ec4899", texto: "💧", tamanho: [22, 22] },
+  { tipo: "manancial", cor: "#14b8a6", texto: "💧", tamanho: [22, 22] },
+  { tipo: "rio_planicie", cor: "#a855f7", texto: "💧", tamanho: [24, 24] },
+  { tipo: "rio_cerrado", cor: "#059669", texto: "💧", tamanho: [22, 22] },
+]
 
 interface Property {
   id: string
@@ -106,60 +46,73 @@ interface GeoMapProps {
   selectedId?: string | null
 }
 
+function createMarkerIcons() {
+  const icons: Record<string, L.Icon> = {}
+  MARKER_TYPES.forEach(({ tipo, cor, texto, tamanho }) => {
+    const [w, h] = tamanho
+    icons[tipo] = L.divIcon({
+      className: "custom-div-icon",
+      html: `<div style="background:${cor};width:${w}px;height:${h}px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:${Math.round(w / 2.5)}px;color:white;font-weight:bold;">${texto}</div>`,
+      iconSize: [w, h],
+      iconAnchor: [w / 2, h / 2],
+      popupAnchor: [0, -h / 2],
+    })
+  })
+  return icons
+}
+
 export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps) {
   const [map, setMap] = useState<L.Map | null>(null)
+  const icons = useMemo(createMarkerIcons, [])
 
   useEffect(() => {
-    if (map && properties.length > 0) {
-      // Limpar camadas existentes (exceto tilelayer)
-      map.eachLayer((layer) => {
-        if (layer instanceof L.Marker || layer instanceof L.CircleMarker || layer instanceof L.Polygon) {
-          map.removeLayer(layer)
-        }
-      })
+    if (!map || properties.length === 0) return
 
-      // Adicionar marcadores
-      properties.forEach((prop) => {
-        const icon = MARKER_ICONS[prop.tipo] || MARKER_ICONS.reservatorio_medio
-        const marker = L.marker([prop.lat, prop.lon], { icon })
-        marker.addTo(map)
-
-        const riscoColor = prop.classificacao_risco === "vermelho" ? "text-red-600" : prop.classificacao_risco === "amarelo" ? "text-yellow-600" : "text-green-600"
-        const resiliencia = prop.indice_resiliencia?.toFixed(1) || "N/A"
-
-        marker.bindPopup(
-          `
-          <div style="min-width:200px;font-family:system-ui,sans-serif;">
-            <h3 style="font-size:14px;font-weight:600;margin-bottom:4px;color:#111827">${prop.nome}</h3>
-            <p style="font-size:12px;color:#6b7280;margin-bottom:6px">${prop.tipo.replace("_", " ")} • ${prop.cidade || "GO"}, ${prop.estado || "GO"}</p>
-            <div style="display:flex;gap:8px;font-size:11px;margin-bottom:6px;">
-              <span style="color:${riscoColor};font-weight:600">${prop.classificacao_risco || "—"}</span>
-              <span style="color:#6b7280">Resiliência: ${resiliencia}</span>
-            </div>
-            <div style="font-size:12px;color:#6b7280">Água: ${prop.pct_agua.toFixed(1)}% (chuva)</div>
-          </div>
-          `,
-          { className: "custom-popup" }
-        )
-
-        if (selectedId === prop.id) {
-          marker.openPopup()
-          map.setView([prop.lat, prop.lon], 14, { animate: true, duration: 1 })
-        }
-      })
-
-      // Ajustar bounds para mostrar todos os marcadores
-      if (properties.length > 0) {
-        const group = L.featureGroup(
-          properties.map((p) => L.marker([p.lat, p.lon]))
-        )
-        map.fitBounds(group.getBounds().pad(0.1))
+    map.eachLayer((layer) => {
+      if (layer instanceof L.Marker || layer instanceof L.CircleMarker || layer instanceof L.Polygon) {
+        map.removeLayer(layer)
       }
+    })
+
+    properties.forEach((prop) => {
+      const icon = icons[prop.tipo] || icons.reservatorio_medio
+      const marker = L.marker([prop.lat, prop.lon], { icon })
+      marker.addTo(map)
+
+      const riscoColor = prop.classificacao_risco === "vermelho" ? "text-red-600" : prop.classificacao_risco === "amarelo" ? "text-yellow-600" : "text-green-600"
+      const resiliencia = prop.indice_resiliencia?.toFixed(1) || "N/A"
+
+      marker.bindPopup(
+        `
+        <div style="min-width:200px;font-family:system-ui,sans-serif;">
+          <h3 style="font-size:14px;font-weight:600;margin-bottom:4px;color:#111827">${prop.nome}</h3>
+          <p style="font-size:12px;color:#6b7280;margin-bottom:6px">${prop.tipo.replace("_", " ")} • ${prop.cidade || "GO"}, ${prop.estado || "GO"}</p>
+          <div style="display:flex;gap:8px;font-size:11px;margin-bottom:6px;">
+            <span style="color:${riscoColor};font-weight:600">${prop.classificacao_risco || "—"}</span>
+            <span style="color:#6b7280">Resiliência: ${resiliencia}</span>
+          </div>
+          <div style="font-size:12px;color:#6b7280">Água: ${prop.pct_agua.toFixed(1)}% (chuva)</div>
+        </div>
+        `,
+        { className: "custom-popup" }
+      )
+
+      if (selectedId === prop.id) {
+        marker.openPopup()
+        map.setView([prop.lat, prop.lon], 14, { animate: true, duration: 1 })
+      }
+    })
+
+    if (properties.length > 0) {
+      const group = L.featureGroup(
+        properties.map((p) => L.marker([p.lat, p.lon]))
+      )
+      map.fitBounds(group.getBounds().pad(0.1))
     }
-  }, [map, properties, selectedId])
+  }, [map, properties, selectedId, icons])
 
   return (
-    <div className="relative w-full h-full">
+    <div className="relative w-full h-full min-h-[500px]">
       <MapContainer
         center={[-15.5, -49.5]}
         zoom={7}
@@ -188,6 +141,7 @@ function MapEvents({ onClick }: { onClick: () => void }) {
 function ZoomControl({ position }: { position: string }) {
   const map = useMap()
   useEffect(() => {
+    if (!map) return
     L.control.zoom({ position: position as any }).addTo(map)
   }, [map, position])
   return null
