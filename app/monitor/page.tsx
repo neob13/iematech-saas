@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { FileImage, Image, ImageMinus, Play, Stop } from "lucide-react"
+import { FileImage, Image, ImageMinus, Play, Power } from "lucide-react"
 
 export default function MonitorPage() {
   const [mode, setMode] = useState("single")
@@ -75,7 +75,7 @@ export default function MonitorPage() {
               onClick={() => setResult(null)}
               className="py-3 px-6 border border-gray-300 rounded-xl font-medium text-gray-600 hover:bg-gray-100 transition-all"
             >
-              <Stop className="w-4 h-4 mr-2" /> Limpar
+              <Power className="w-4 h-4 mr-2" /> Limpar
             </button>
           </div>
         </div>
