@@ -67,56 +67,63 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
 
   const initMap = useCallback(() => {
     if (!containerRef.current || mapRef.current) return
-    mapRef.current = L.map(containerRef.current, {
-      center: [-15.5, -49.5],
-      zoom: 7,
-      zoomControl: false,
-    })
+    try {
+      mapRef.current = L.map(containerRef.current, {
+        center: [-15.5, -49.5],
+        zoom: 7,
+        zoomControl: false,
+      })
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(mapRef.current)
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(mapRef.current)
 
-    L.control.zoom({ position: "topright" }).addTo(mapRef.current)
+      L.control.zoom({ position: "topright" }).addTo(mapRef.current)
+    } catch (e) {
+      console.error("Erro ao inicializar mapa:", e)
+    }
   }, [])
 
   const updateMarkers = useCallback(() => {
     if (!mapRef.current) return
+    try {
+      markersRef.current.forEach((m) => mapRef.current!.removeLayer(m))
+      markersRef.current = []
 
-    markersRef.current.forEach((m) => mapRef.current!.removeLayer(m))
-    markersRef.current = []
+      properties.forEach((prop) => {
+        const icon = icons[prop.tipo] || icons.reservatorio_medio
+        const marker = L.marker([prop.lat, prop.lon], { icon })
+        marker.addTo(mapRef.current)
+        markersRef.current.push(marker)
 
-    properties.forEach((prop) => {
-      const icon = icons[prop.tipo] || icons.reservatorio_medio
-      const marker = L.marker([prop.lat, prop.lon], { icon })
-      marker.addTo(mapRef.current)
-      markersRef.current.push(marker)
+        const riscoColor = prop.classificacao_risco === "vermelho" ? "text-red-600" : prop.classificacao_risco === "amarelo" ? "text-yellow-600" : "text-green-600"
+        const resiliencia = prop.indice_resiliencia?.toFixed(1) || "N/A"
 
-      const riscoColor = prop.classificacao_risco === "vermelho" ? "text-red-600" : prop.classificacao_risco === "amarelo" ? "text-yellow-600" : "text-green-600"
-      const resiliencia = prop.indice_resiliencia?.toFixed(1) || "N/A"
+        marker.bindPopup(
+          `<div style="min-width:200px;font-family:system-ui,sans-serif;">
+            <h3 style="font-size:14px;font-weight:600;margin-bottom:4px;color:#111827">${prop.nome}</h3>
+            <p style="font-size:12px;color:#6b7280;margin-bottom:6px">${prop.tipo.replace("_", " ")} • ${prop.cidade || "GO"}, ${prop.estado || "GO"}</p>
+            <div style="display:flex;gap:8px;font-size:11px;margin-bottom:6px;">
+              <span style="color:${riscoColor};font-weight:600">${prop.classificacao_risco || "—"}</span>
+              <span style="color:#6b7280">Resiliência: ${resiliencia}</span>
+            </div>
+            <div style="font-size:12px;color:#6b7280">Água: ${prop.pct_agua.toFixed(1)}% (chuva)</div>
+          </div>`,
+          { className: "custom-popup" }
+        )
 
-      marker.bindPopup(
-        `<div style="min-width:200px;font-family:system-ui,sans-serif;">
-          <h3 style="font-size:14px;font-weight:600;margin-bottom:4px;color:#111827">${prop.nome}</h3>
-          <p style="font-size:12px;color:#6b7280;margin-bottom:6px">${prop.tipo.replace("_", " ")} • ${prop.cidade || "GO"}, ${prop.estado || "GO"}</p>
-          <div style="display:flex;gap:8px;font-size:11px;margin-bottom:6px;">
-            <span style="color:${riscoColor};font-weight:600">${prop.classificacao_risco || "—"}</span>
-            <span style="color:#6b7280">Resiliência: ${resiliencia}</span>
-          </div>
-          <div style="font-size:12px;color:#6b7280">Água: ${prop.pct_agua.toFixed(1)}% (chuva)</div>
-        </div>`,
-        { className: "custom-popup" }
-      )
+        if (selectedId === prop.id) {
+          marker.openPopup()
+          mapRef.current.setView([prop.lat, prop.lon], 14, { animate: true, duration: 1 })
+        }
+      })
 
-      if (selectedId === prop.id) {
-        marker.openPopup()
-        mapRef.current.setView([prop.lat, prop.lon], 14, { animate: true, duration: 1 })
+      if (properties.length > 0) {
+        const group = L.featureGroup(properties.map((p) => L.marker([p.lat, p.lon])))
+        mapRef.current.fitBounds(group.getBounds().pad(0.1))
       }
-    })
-
-    if (properties.length > 0) {
-      const group = L.featureGroup(properties.map((p) => L.marker([p.lat, p.lon])))
-      mapRef.current.fitBounds(group.getBounds().pad(0.1))
+    } catch (e) {
+      console.error("Erro ao atualizar marcadores:", e)
     }
   }, [mapRef.current, properties, selectedId, icons])
 
