@@ -4,9 +4,6 @@ const nextConfig = {
   images: {
     domains: ['localhost', 'vercel.app'],
   },
-  lint: {
-    ignoreDuringBuilds: true,
-  },
   typescript: {
     ignoreBuildErrors: true,
   },
