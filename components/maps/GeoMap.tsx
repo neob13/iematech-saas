@@ -1,9 +1,7 @@
 "use client"
 
-import { useEffect, useState, useMemo, useCallback } from "react"
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet"
+import { useEffect, useState, useMemo, useRef, useCallback } from "react"
 import L from "leaflet"
-import { useMapEvents } from "react-leaflet"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -47,7 +45,7 @@ interface GeoMapProps {
 }
 
 function createMarkerIcons() {
-  const icons: Record<string, L.Icon> = {}
+  const icons: Record<string, L.DivIcon> = {}
   MARKER_TYPES.forEach(({ tipo, cor, texto, tamanho }) => {
     const [w, h] = tamanho
     icons[tipo] = L.divIcon({
@@ -62,29 +60,43 @@ function createMarkerIcons() {
 }
 
 export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps) {
-  const [map, setMap] = useState<L.Map | null>(null)
+  const mapRef = useRef<L.Map | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const markersRef = useRef<L.Marker[]>([])
   const icons = useMemo(createMarkerIcons, [])
 
-  useEffect(() => {
-    if (!map || properties.length === 0) return
-
-    map.eachLayer((layer) => {
-      if (layer instanceof L.Marker || layer instanceof L.CircleMarker || layer instanceof L.Polygon) {
-        map.removeLayer(layer)
-      }
+  const initMap = useCallback(() => {
+    if (!containerRef.current || mapRef.current) return
+    mapRef.current = L.map(containerRef.current, {
+      center: [-15.5, -49.5],
+      zoom: 7,
+      zoomControl: false,
     })
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(mapRef.current)
+
+    L.control.zoom({ position: "topright" }).addTo(mapRef.current)
+  }, [])
+
+  const updateMarkers = useCallback(() => {
+    if (!mapRef.current) return
+
+    markersRef.current.forEach((m) => mapRef.current!.removeLayer(m))
+    markersRef.current = []
 
     properties.forEach((prop) => {
       const icon = icons[prop.tipo] || icons.reservatorio_medio
       const marker = L.marker([prop.lat, prop.lon], { icon })
-      marker.addTo(map)
+      marker.addTo(mapRef.current)
+      markersRef.current.push(marker)
 
       const riscoColor = prop.classificacao_risco === "vermelho" ? "text-red-600" : prop.classificacao_risco === "amarelo" ? "text-yellow-600" : "text-green-600"
       const resiliencia = prop.indice_resiliencia?.toFixed(1) || "N/A"
 
       marker.bindPopup(
-        `
-        <div style="min-width:200px;font-family:system-ui,sans-serif;">
+        `<div style="min-width:200px;font-family:system-ui,sans-serif;">
           <h3 style="font-size:14px;font-weight:600;margin-bottom:4px;color:#111827">${prop.nome}</h3>
           <p style="font-size:12px;color:#6b7280;margin-bottom:6px">${prop.tipo.replace("_", " ")} • ${prop.cidade || "GO"}, ${prop.estado || "GO"}</p>
           <div style="display:flex;gap:8px;font-size:11px;margin-bottom:6px;">
@@ -92,59 +104,35 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
             <span style="color:#6b7280">Resiliência: ${resiliencia}</span>
           </div>
           <div style="font-size:12px;color:#6b7280">Água: ${prop.pct_agua.toFixed(1)}% (chuva)</div>
-        </div>
-        `,
+        </div>`,
         { className: "custom-popup" }
       )
 
       if (selectedId === prop.id) {
         marker.openPopup()
-        map.setView([prop.lat, prop.lon], 14, { animate: true, duration: 1 })
+        mapRef.current.setView([prop.lat, prop.lon], 14, { animate: true, duration: 1 })
       }
     })
 
     if (properties.length > 0) {
-      const group = L.featureGroup(
-        properties.map((p) => L.marker([p.lat, p.lon]))
-      )
-      map.fitBounds(group.getBounds().pad(0.1))
+      const group = L.featureGroup(properties.map((p) => L.marker([p.lat, p.lon])))
+      mapRef.current.fitBounds(group.getBounds().pad(0.1))
     }
-  }, [map, properties, selectedId, icons])
+  }, [mapRef.current, properties, selectedId, icons])
+
+  useEffect(() => {
+    initMap()
+  }, [initMap])
+
+  useEffect(() => {
+    updateMarkers()
+  }, [updateMarkers])
 
   return (
     <div className="relative w-full h-full min-h-[500px]">
-      <MapContainer
-        center={[-15.5, -49.5]}
-        zoom={7}
-        zoomControl={false}
-        onMapSet={(m) => setMap(m)}
-        className="w-full h-full"
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <MapEvents onClick={() => {} } />
-        <ZoomControl position="topright" />
-      </MapContainer>
+      <div ref={containerRef} className="w-full h-full" />
     </div>
   )
-}
-
-function MapEvents({ onClick }: { onClick: () => void }) {
-  useMapEvents({
-    click: onClick,
-  })
-  return null
-}
-
-function ZoomControl({ position }: { position: string }) {
-  const map = useMap()
-  useEffect(() => {
-    if (!map) return
-    L.control.zoom({ position: position as any }).addTo(map)
-  }, [map, position])
-  return null
 }
 
 interface PropertyCardProps {
