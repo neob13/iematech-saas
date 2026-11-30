@@ -44,7 +44,10 @@ export default function MonitorPage() {
             <p className="text-sm text-gray-500 mb-4">Clique para selecionar ou arraste um arquivo</p>
             <input type="file" className="hidden" onChange={handleUpload} />
             <button
-              onClick={() => document.querySelector('input[type="file"]')?.click()}
+              onClick={() => {
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement | null
+  input?.click()
+}}
               className="text-primary font-medium hover:underline"
             >
               Selecionar arquivo
