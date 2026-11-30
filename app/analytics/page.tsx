@@ -5,6 +5,25 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+} from "recharts"
+
+const cores = {
+  trainLoss: "#ef4444",
+  valLoss: "#3b82f6",
+  valDice: "#10b981",
+  valIou: "#8b5cf6",
+}
 
 export default function AnalyticsPage() {
   const historico = [
@@ -102,16 +121,23 @@ export default function AnalyticsPage() {
               <CardDescription>Treinamento ao longo de 43 épocas com BCE+Dice loss (τ=0.40)</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="aspect-[16/9] rounded-xl border border-border bg-muted/50 flex items-center justify-center p-4">
-                <div className="text-center">
-                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary mx-auto mb-3">
-                    <Activity className="w-8 h-8" />
-                  </div>
-                  <p className="text-sm font-medium text-foreground mb-1">Gráfico de Convergência</p>
-                  <p className="text-xs text-muted-foreground">
-                    Val Dice: {melhor.val_dice.toFixed(4)} • Val IoU: {melhor.val_iou.toFixed(4)} • Train Loss: {melhor.train_loss.toFixed(4)}
-                  </p>
-                </div>
+              <div className="h-[400px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={historico} margin={{ top: 20, right: 30, left: 20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                    <XAxis dataKey="epoch" type="number" name="Época" axisLine={false} tickLine={false} />
+                    <YAxis name="Valor" axisLine={false} tickLine={false} />
+                    <Tooltip
+                      labelFormatter={(label) => `Época ${label}`}
+                      formatter={(value) => value.toFixed(4)}
+                    />
+                    <Legend verticalAlign="top" align="right" height={36} />
+                    <Line type="monotone" dataKey="train_loss" stroke={cores.trainLoss} strokeWidth={2} name="Train Loss" dot={false} />
+                    <Line type="monotone" dataKey="val_loss" stroke={cores.valLoss} strokeWidth={2} name="Val Loss" dot={false} />
+                    <Line type="monotone" dataKey="val_dice" stroke={cores.valDice} strokeWidth={2} name="Val Dice" dot={false} />
+                    <Line type="monotone" dataKey="val_iou" stroke={cores.valIou} strokeWidth={2} name="Val IoU" dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
               </div>
               <div className="mt-4 overflow-x-auto">
                 <Table>
@@ -187,55 +213,54 @@ export default function AnalyticsPage() {
           </Card>
         </div>
 
-        {/* Comparativo */}
+        {/* Gráfico de calibração: IoU vs Threshold */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-sm">IoU vs Threshold (Curva de Calibração)</CardTitle>
+            <CardDescription>Melhor threshold: τ = 0.40</CardDescription>
+          </CardHeader>
+          <CardContent className="h-[320px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={calibracaoVal}
+                margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                <XAxis dataKey="threshold" type="number" name="Threshold (τ)" axisLine={false} tickLine={false} />
+                <YAxis name="IoU" axisLine={false} tickLine={false} domain={[0.8, 1]} />
+                <Tooltip
+                  labelFormatter={(label) => `τ = ${label}`}
+                  formatter={(value) => value.toFixed(4)}
+                />
+                <Line type="monotone" dataKey="iou" stroke="#3b82f6" strokeWidth={3} name="IoU" dot={true} activeDot={{ r: 6 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Comparativo de modelos */}
         <Card>
           <CardHeader>
             <CardTitle className="text-sm">Comparativo: Naive Bayes vs SVM vs U-Net</CardTitle>
-            <CardDescription>Estudo comparativo de algoritmos para segmentação de corpos d'água</CardDescription>
+            <CardDescription>Acurácia média por modelo em segmentação de corpos d'água</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Critério</TableHead>
-                  <TableHead>Naive Bayes</TableHead>
-                  <TableHead>SVM</TableHead>
-                  <TableHead>U-Net (IEMATECH)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="font-medium text-foreground">Tipo de tarefa</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">Classificação</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">Classificação</TableCell>
-                  <TableCell className="text-sm font-medium text-primary">Segmentação semântica</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium text-foreground">Dados de entrada</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">Features categóricas</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">Vetores numéricos</TableCell>
-                  <TableCell className="text-sm font-medium text-primary">Tensores 256×256×5</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium text-foreground">Acurácia típica</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">85%</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">78%</TableCell>
-                  <TableCell className="text-sm font-bold text-primary">98.29%</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium text-foreground">Contexto espacial</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">Não considera</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">Não considera</TableCell>
-                  <TableCell className="text-sm font-medium text-primary">Contexto multi-escala</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium text-foreground">Uso ideal</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">Textos, spam</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">Dados não lineares</TableCell>
-                  <TableCell className="text-sm font-medium text-primary">Imagens de satélite</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+          <CardContent className="h-[320px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={[
+                  { modelo: "Naive Bayes", acuracia: 85 },
+                  { modelo: "SVM", acuracia: 78 },
+                  { modelo: "U-Net (IEMATECH)", acuracia: 98.29 },
+                ]}
+                margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                <XAxis dataKey="modelo" axisLine={false} tickLine={false} />
+                <YAxis name="Acurácia (%)" axisLine={false} tickLine={false} domain={[0, 110]} />
+                <Tooltip formatter={(value) => `${value.toFixed(2)}%`} />
+                <Bar dataKey="acuracia" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
       </div>
