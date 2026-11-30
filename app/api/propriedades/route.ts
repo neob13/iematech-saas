@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
+import { createClient } from "@/lib/supabase"
 
-const PROPERTIES = [
+const PROPERTIES_HARDCODED = [
   { id: "prop-1", nome: "Fazenda Santa Luzia", tipo: "reservatorio_grande", estacao: "chuva", lat: -13.842, lon: -48.315, pct_agua: 80.4825, mndwi_medio: 0.0818, split: "train", cidade: "Serra Mesa", estado: "GO", area_ha: 450, preco: 2800000, indice_resiliencia: 85.5, classificacao_risco: "verde" },
   { id: "prop-2", nome: "Fazenda Santa Luzia Seca", tipo: "reservatorio_grande", estacao: "seca", lat: -13.842, lon: -48.315, pct_agua: 81.3904, mndwi_medio: 0.1494, split: "train", cidade: "Serra Mesa", estado: "GO", area_ha: 450, preco: 2800000, indice_resiliencia: 85.5, classificacao_risco: "verde" },
   { id: "prop-3", nome: "Fazenda Corumba I", tipo: "reservatorio_medio", estacao: "chuva", lat: -16.325, lon: -48.512, pct_agua: 32.61, mndwi_medio: -0.5207, split: "val", cidade: "Corumbá", estado: "GO", area_ha: 320, preco: 1850000, indice_resiliencia: 62.3, classificacao_risco: "amarelo" },
@@ -15,6 +16,10 @@ const PROPERTIES = [
   { id: "prop-12", nome: "Urbano Anápolis Seca", tipo: "hard_negative_urbano", estacao: "seca", lat: -16.0, lon: -49.0, pct_agua: 0.0, mndwi_medio: -0.45, split: "test", cidade: "Anápolis", estado: "GO", area_ha: 50, preco: 1200000, indice_resiliencia: 0.0, classificacao_risco: "vermelho" },
 ]
 
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+const SUPABASE_READY = Boolean(supabaseUrl && supabaseAnonKey)
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const tipo = searchParams.get("tipo")
@@ -22,7 +27,48 @@ export async function GET(request: Request) {
   const risco = searchParams.get("risco")
   const limit = parseInt(searchParams.get("limit") || "50")
 
-  let filtered = PROPERTIES
+  // Se Supabase estiver configurado, usar dados em tempo real
+  if (SUPABASE_READY) {
+    try {
+      const supabase = createClient()
+      let query = supabase.from("propriedades").select("*")
+
+      if (tipo) query = query.eq("tipo_propriedade", tipo)
+      if (estado) query = query.eq("estado", estado)
+      if (risco) query = query.eq("classificacao_risco", risco)
+
+      query = query.limit(limit)
+
+      const { data, error } = await query
+
+      if (error) throw error
+
+      const properties = data?.map((p: any) => ({
+        id: p.id,
+        nome: p.nome,
+        tipo: p.tipo_propriedade,
+        estacao: p.pct_agua_seca !== null && p.pct_agua_seca < p.pct_agua_chuva ? "seca" : "chuva",
+        lat: p.latitude,
+        lon: p.longitude,
+        pct_agua: p.pct_agua_chuva || 0,
+        mndwi_medio: p.mndwi_medio || 0,
+        split: "train",
+        cidade: p.cidade,
+        estado: p.estado,
+        area_ha: p.area_ha,
+        preco: p.preco,
+        indice_resiliencia: p.indice_resiliencia_hidrica,
+        classificacao_risco: p.classificacao_risco,
+      })) || []
+
+      return NextResponse.json({ properties, total: properties.length })
+    } catch {
+      // Fallback para dados hardcoded em caso de erro
+    }
+  }
+
+  // Fallback: dados hardcoded
+  let filtered = PROPERTIES_HARDCODED
 
   if (tipo) filtered = filtered.filter((p) => p.tipo === tipo)
   if (estado) filtered = filtered.filter((p) => p.estado === estado)
@@ -34,8 +80,22 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json()
+
+    if (SUPABASE_READY) {
+      const supabase = createClient()
+      const { data, error } = await supabase
+        .from("propriedades")
+        .insert([body])
+        .select()
+        .single()
+
+      if (error) throw error
+
+      return NextResponse.json({ success: true, property: data }, { status: 201 })
+    }
+
     const newProperty = { id: `prop-${Date.now()}`, ...body }
-    PROPERTIES.push(newProperty)
+    PROPERTIES_HARDCODED.push(newProperty)
     return NextResponse.json({ success: true, property: newProperty }, { status: 201 })
   } catch {
     return NextResponse.json({ error: "Erro ao criar propriedade" }, { status: 400 })
