@@ -1,0 +1,43 @@
+import { NextResponse } from "next/server"
+
+const PROPERTIES = [
+  { id: "prop-1", nome: "Fazenda Santa Luzia", tipo: "reservatorio_grande", estacao: "chuva", lat: -13.842, lon: -48.315, pct_agua: 80.4825, mndwi_medio: 0.0818, split: "train", cidade: "Serra Mesa", estado: "GO", area_ha: 450, preco: 2800000, indice_resiliencia: 85.5, classificacao_risco: "verde" },
+  { id: "prop-2", nome: "Fazenda Santa Luzia Seca", tipo: "reservatorio_grande", estacao: "seca", lat: -13.842, lon: -48.315, pct_agua: 81.3904, mndwi_medio: 0.1494, split: "train", cidade: "Serra Mesa", estado: "GO", area_ha: 450, preco: 2800000, indice_resiliencia: 85.5, classificacao_risco: "verde" },
+  { id: "prop-3", nome: "Fazenda Corumba I", tipo: "reservatorio_medio", estacao: "chuva", lat: -16.325, lon: -48.512, pct_agua: 32.61, mndwi_medio: -0.5207, split: "val", cidade: "Corumbá", estado: "GO", area_ha: 320, preco: 1850000, indice_resiliencia: 62.3, classificacao_risco: "amarelo" },
+  { id: "prop-4", nome: "Fazenda Corumba I Seca", tipo: "reservatorio_medio", estacao: "seca", lat: -16.325, lon: -48.512, pct_agua: 28.83, mndwi_medio: -0.5736, split: "val", cidade: "Corumbá", estado: "GO", area_ha: 320, preco: 1850000, indice_resiliencia: 62.3, classificacao_risco: "amarelo" },
+  { id: "prop-5", nome: "Açude Agro 02 Chuva", tipo: "acude_rural", estacao: "chuva", lat: -16.0, lon: -49.0, pct_agua: 0.65, mndwi_medio: -0.4408, split: "val", cidade: "Anápolis", estado: "GO", area_ha: 80, preco: 650000, indice_resiliencia: 45.2, classificacao_risco: "vermelho" },
+  { id: "prop-6", nome: "Açude Agro 02 Seca", tipo: "acude_rural", estacao: "seca", lat: -16.0, lon: -49.0, pct_agua: 0.29, mndwi_medio: -0.4577, split: "val", cidade: "Anápolis", estado: "GO", area_ha: 80, preco: 650000, indice_resiliencia: 45.2, classificacao_risco: "vermelho" },
+  { id: "prop-7", nome: "Rio Tocantins Chuva", tipo: "rio_largo", estacao: "chuva", lat: -14.31, lon: -48.62, pct_agua: 0.0, mndwi_medio: -0.5867, split: "test", cidade: "Tocantins", estado: "GO", area_ha: 200, preco: 3200000, indice_resiliencia: 95.0, classificacao_risco: "verde" },
+  { id: "prop-8", nome: "Rio Tocantins Seca", tipo: "rio_largo", estacao: "seca", lat: -14.31, lon: -48.62, pct_agua: 0.0, mndwi_medio: -0.5543, split: "test", cidade: "Tocantins", estado: "GO", area_ha: 200, preco: 3200000, indice_resiliencia: 95.0, classificacao_risco: "verde" },
+  { id: "prop-9", nome: "Rio Verde Agro Chuva", tipo: "acude_rural", estacao: "chuva", lat: -17.85, lon: -51.42, pct_agua: 0.23, mndwi_medio: -0.5649, split: "test", cidade: "Rio Verde", estado: "GO", area_ha: 120, preco: 950000, indice_resiliencia: 38.7, classificacao_risco: "vermelho" },
+  { id: "prop-10", nome: "Rio Verde Agro Seca", tipo: "acude_rural", estacao: "seca", lat: -17.85, lon: -51.42, pct_agua: 0.17, mndwi_medio: -0.5793, split: "test", cidade: "Rio Verde", estado: "GO", area_ha: 120, preco: 950000, indice_resiliencia: 38.7, classificacao_risco: "vermelho" },
+  { id: "prop-11", nome: "Urbano Anápolis Chuva", tipo: "hard_negative_urbano", estacao: "chuva", lat: -16.0, lon: -49.0, pct_agua: 0.0, mndwi_medio: -0.4, split: "test", cidade: "Anápolis", estado: "GO", area_ha: 50, preco: 1200000, indice_resiliencia: 0.0, classificacao_risco: "vermelho" },
+  { id: "prop-12", nome: "Urbano Anápolis Seca", tipo: "hard_negative_urbano", estacao: "seca", lat: -16.0, lon: -49.0, pct_agua: 0.0, mndwi_medio: -0.45, split: "test", cidade: "Anápolis", estado: "GO", area_ha: 50, preco: 1200000, indice_resiliencia: 0.0, classificacao_risco: "vermelho" },
+]
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const tipo = searchParams.get("tipo")
+  const estado = searchParams.get("estado")
+  const risco = searchParams.get("risco")
+  const limit = parseInt(searchParams.get("limit") || "50")
+
+  let filtered = PROPERTIES
+
+  if (tipo) filtered = filtered.filter((p) => p.tipo === tipo)
+  if (estado) filtered = filtered.filter((p) => p.estado === estado)
+  if (risco) filtered = filtered.filter((p) => p.classificacao_risco === risco)
+
+  return NextResponse.json({ properties: filtered.slice(0, limit), total: filtered.length })
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json()
+    const newProperty = { id: `prop-${Date.now()}`, ...body }
+    PROPERTIES.push(newProperty)
+    return NextResponse.json({ success: true, property: newProperty }, { status: 201 })
+  } catch {
+    return NextResponse.json({ error: "Erro ao criar propriedade" }, { status: 400 })
+  }
+}
