@@ -125,8 +125,8 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <MapEvents onClick={() => {} } />
+        <ZoomControl position="topright" />
       </MapContainer>
-      <ZoomControl position="topright" />
     </div>
   )
 }
