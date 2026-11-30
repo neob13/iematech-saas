@@ -16,7 +16,7 @@ export default function LoginPage() {
     setLoading(true)
     setError("")
 
-    if (username === "aluno" && password === "aluno") {
+    if ((username === "aluno" && password === "aluno") || (username === "admin" && password === "#admin")) {
       setTimeout(() => {
         router.push("/dashboard")
       }, 800)
@@ -103,7 +103,7 @@ export default function LoginPage() {
         </form>
 
         <div className="text-center text-xs text-gray-400">
-          Credenciais de demonstração: aluno / aluno
+          Credenciais: aluno / aluno  ou  admin / #admin
         </div>
       </div>
     </div>
