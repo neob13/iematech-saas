@@ -52,7 +52,7 @@ const RISCO_COLORS: Record<string, string> = {
   vermelho: "#dc2626",
 }
 
-function terrainStyle(): maplibremaplibreglStyleType {
+function terrainStyle(): maplibregl.StyleSpecification {
   return {
     version: 8,
     sources: {
