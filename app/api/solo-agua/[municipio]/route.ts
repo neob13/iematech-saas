@@ -22,6 +22,7 @@ interface MunicipioInfo {
   nome: string
   estado: string
   regiao: string
+  regiaoSub: string
   codigo_ibge: string
 }
 
@@ -77,24 +78,28 @@ const AGUA_POR_MUNICIPIO: Record<string, AguaInfo> = {
   "catalão": { distancia_rio_km: 10, tem_rio_proximo: true, disponibilidade: "Alta", sazonalidade: "Perene", descricao: "Bons recursos hídricos, próximo ao rio Paranaíba." },
 }
 
-let cachedGoiás: MunicipioInfo[] | null = null
+let cachedGoiás: { municipios: MunicipioInfo[]; mapa: Record<string, MunicipioInfo> } | null = null
 
-async function fetchGoiásMunicipios(): Promise<MunicipioInfo[]> {
+async function fetchGoiásMunicipios(): Promise<{ municipios: MunicipioInfo[]; mapa: Record<string, MunicipioInfo> }> {
   if (cachedGoiás) return cachedGoiás
   try {
     const response = await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados/GO/municipios")
-    if (!response.ok) return []
+    if (!response.ok) return { municipios: [], mapa: {} }
     const data = await response.json()
-    cachedGoiás = (data || []).map((m: any) => ({
+    const municipios: MunicipioInfo[] = (data || []).map((m: any) => ({
       id: m.id.toString(),
       nome: m.nome,
       estado: m.microrregiao?.mesorregiao?.UF?.sigla || "GO",
       regiao: m.microrregiao?.mesorregiao?.UF?.regiao?.nome || "Centro-Oeste",
+      regiaoSub: m.microrregiao?.mesorregiao?.nome || "Centro Goiano",
       codigo_ibge: m.id.toString(),
     }))
+    const mapa: Record<string, MunicipioInfo> = {}
+    municipios.forEach((m) => { mapa[m.nome.toLowerCase()] = m })
+    cachedGoiás = { municipios, mapa }
     return cachedGoiás
   } catch {
-    return []
+    return { municipios: [], mapa: {} }
   }
 }
 
@@ -102,11 +107,10 @@ function normalize(s: string) {
   return s.normalize("NFD").replace(/[\u0300-\u3699]/g, "").toLowerCase()
 }
 
-function findMunicipio(municipio: string, municipios: MunicipioInfo[]): MunicipioInfo | null {
+function findMunicipio(municipio: string, mapa: Record<string, MunicipioInfo>): MunicipioInfo | null {
   const q = normalize(municipio)
-  const exact = municipios.find((m) => normalize(m.nome) === q)
-  if (exact) return exact
-  const contains = municipios.find((m) => normalize(m.nome).includes(q))
+  if (mapa[q]) return mapa[q]
+  const contains = Object.values(mapa).find((m) => normalize(m.nome).includes(q))
   if (contains) return contains
   return null
 }
@@ -117,17 +121,17 @@ export async function GET(
 ) {
   const municipio = params.municipio?.replace(/-/g, " ").toLowerCase() || ""
 
-  // Fetch Goiás municipalities once (IBGE GO endpoint - all 246 cities, all Centro-Oeste)
-  const municipios = await fetchGoiásMunicipios()
+  const { mapa } = await fetchGoiásMunicipios()
 
-  const municipioInfo = findMunicipio(municipio, municipios) || {
+  const municipioInfo = findMunicipio(municipio, mapa) || {
     nome: municipio,
-    estado: "",
+    estado: "GO",
     regiao: "Centro-Oeste",
+    regiaoSub: "Centro Goiano",
     codigo_ibge: "",
   }
 
-  const regiao = municipioInfo.regiao || "Centro-Oeste"
+  const regiao = municipioInfo.regiaoSub || "Centro-Oeste"
 
   const aguaKey = Object.keys(AGUA_POR_MUNICIPIO).find((k) => municipio.includes(k) || k.includes(municipio))
   const agua = aguaKey ? AGUA_POR_MUNICIPIO[aguaKey] : {
