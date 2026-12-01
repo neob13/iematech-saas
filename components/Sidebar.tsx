@@ -19,7 +19,7 @@ export default function Sidebar() {
           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
             <ShieldAlert className="w-5 h-5 text-white" />
           </div>
-          <span className="font-bold text-lg text-primary">IEMATECH</span>
+          <span className="font-bold text-lg text-primary">IemaTech</span>
         </div>
       </div>
 

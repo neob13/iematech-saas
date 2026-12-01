@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -26,6 +26,42 @@ const features = [
 
 export default function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    const user = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("auth_user="))
+    setIsAuthenticated(Boolean(user))
+  }, [])
+
+  const protectedLinks = (
+    <>
+      <a href="/mapa" className="text-sm font-medium hover:text-primary transition-colors">
+        Mapa de Propriedades
+      </a>
+      <a href="/dashboard" className="text-sm font-medium hover:text-primary transition-colors">
+        Dashboard
+      </a>
+      <a href="/analytics" className="text-sm font-medium hover:text-primary transition-colors">
+        Analytics
+      </a>
+    </>
+  )
+
+  const protectedLinksMobile = (
+    <>
+      <a href="/mapa" className="block px-3 py-2 text-sm font-medium rounded-lg hover:bg-primary/10 hover:text-primary transition-colors w-full text-center">
+        Mapa de Propriedades
+      </a>
+      <a href="/dashboard" className="block px-3 py-2 text-sm font-medium rounded-lg hover:bg-primary/10 hover:text-primary transition-colors w-full text-center">
+        Dashboard
+      </a>
+      <a href="/analytics" className="block px-3 py-2 text-sm font-medium rounded-lg hover:bg-primary/10 hover:text-primary transition-colors w-full text-center">
+        Analytics
+      </a>
+    </>
+  )
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -36,22 +72,20 @@ export default function HomePage() {
               <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold">
                 I
               </div>
-              <span className="font-bold text-xl tracking-tight">IEMATECH</span>
+              <span className="font-bold text-xl tracking-tight">IemaTech</span>
             </div>
 
             <div className="hidden md:flex items-center gap-6">
-              <a href="/mapa" className="text-sm font-medium hover:text-primary transition-colors">
-                Mapa de Propriedades
-              </a>
-              <a href="/dashboard" className="text-sm font-medium hover:text-primary transition-colors">
-                Dashboard
-              </a>
-              <a href="/analytics" className="text-sm font-medium hover:text-primary transition-colors">
-                Analytics
-              </a>
-              <Button variant="outline" size="sm" asChild>
-                <a href="/login">Entrar</a>
-              </Button>
+              {isAuthenticated ? protectedLinks : null}
+              {isAuthenticated ? (
+                <Button variant="outline" size="sm" asChild>
+                  <a href="/dashboard">Dashboard</a>
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" asChild>
+                  <a href="/login">Entrar</a>
+                </Button>
+              )}
             </div>
 
             <div className="flex items-center gap-2 md:hidden">
@@ -64,18 +98,16 @@ export default function HomePage() {
 
         {menuOpen && (
           <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center gap-4 md:hidden p-6">
-            <a href="/mapa" className="block px-3 py-2 text-sm font-medium rounded-lg hover:bg-primary/10 hover:text-primary transition-colors w-full text-center">
-              Mapa de Propriedades
-            </a>
-            <a href="/dashboard" className="block px-3 py-2 text-sm font-medium rounded-lg hover:bg-primary/10 hover:text-primary transition-colors w-full text-center">
-              Dashboard
-            </a>
-            <a href="/analytics" className="block px-3 py-2 text-sm font-medium rounded-lg hover:bg-primary/10 hover:text-primary transition-colors w-full text-center">
-              Analytics
-            </a>
-            <a href="/login" className="block px-3 py-2 text-sm font-medium rounded-lg hover:bg-primary/10 hover:text-primary transition-colors w-full text-center border border-primary text-primary">
-              Entrar
-            </a>
+            {isAuthenticated ? protectedLinksMobile : null}
+            {isAuthenticated ? (
+              <a href="/dashboard" className="block px-3 py-2 text-sm font-medium rounded-lg hover:bg-primary/10 hover:text-primary transition-colors w-full text-center border border-primary text-primary">
+                Dashboard
+              </a>
+            ) : (
+              <a href="/login" className="block px-3 py-2 text-sm font-medium rounded-lg hover:bg-primary/10 hover:text-primary transition-colors w-full text-center border border-primary text-primary">
+                Entrar
+              </a>
+            )}
             <Button variant="outline" className="w-full mt-4" onClick={() => setMenuOpen(false)}>
               Fechar
             </Button>
@@ -94,7 +126,7 @@ export default function HomePage() {
               Compre terras com<span className="text-primary"> água garantida.</span>
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              O IEMATECH automatiza a prospecção, mapeamento e recomendação de propriedades rurais com base na disponibilidade real e prevista de corpos d'água. Elimine o risco de adquirir uma terra com passivo hídrico.
+              O IemaTech automatiza a prospecção, mapeamento e recomendação de propriedades rurais com base na disponibilidade real e prevista de corpos d'água. Elimine o risco de adquirir uma terra com passivo hídrico.
             </p>
           </div>
 
@@ -172,7 +204,7 @@ export default function HomePage() {
       <section className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold tracking-tight mb-4">Como o IEMATECH funciona</h2>
+            <h2 className="text-3xl font-bold tracking-tight mb-4">Como o IemaTech funciona</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
               Da coleta de imagens de satélite ao relatório de auditoria hídrica final, tudo em uma plataforma integrada.
             </p>
@@ -220,9 +252,6 @@ export default function HomePage() {
               </div>
             </CardContent>
             <CardFooter className="pt-6 border-t border-border">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
-                Credenciais: aluno / aluno  ou  admin / #admin
-              </p>
             </CardFooter>
           </Card>
         </div>

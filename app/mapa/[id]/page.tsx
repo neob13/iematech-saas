@@ -16,7 +16,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailProps) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch("/api/propriedades")
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/propriedades/`)
       .then((r) => r.json())
       .then((data) => {
         const prop = (data.properties || []).find((p: any) => p.id === params.id)

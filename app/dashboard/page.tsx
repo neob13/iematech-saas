@@ -1,6 +1,6 @@
 "use client"
 
-import { MapPin, Activity, TrendingUp, Droplets, Layers, ShieldAlert, ShieldCheck } from "lucide-react"
+import { MapPin, Activity, TrendingUp, Droplets, Layers, ShieldAlert, ShieldCheck, Users, AlertTriangle } from "lucide-react"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -20,20 +20,20 @@ const samples = [
   { id: "goias_centro_urbano_anapolis_seca", tipo: "hard_negative_urbano", estacao: "seca", lon: -49.0, lat: -16.0, pct_agua: 0.0, mndwi_medio: -0.45, split: "test" },
 ]
 
+const chuvaSamples = samples.filter(s => s.estacao === "chuva")
+const secaSamples = samples.filter(s => s.estacao === "seca")
+const tipos = [...new Set(samples.map(s => s.tipo))]
+
+const mediaChuva = chuvaSamples.length > 0
+  ? (chuvaSamples.reduce((acc, s) => acc + s.pct_agua, 0) / chuvaSamples.length).toFixed(1)
+  : "0.0"
+const mediaSeca = secaSamples.length > 0
+  ? (secaSamples.reduce((acc, s) => acc + s.pct_agua, 0) / secaSamples.length).toFixed(1)
+  : "0.0"
+
+const reducao = (((parseFloat(mediaChuva) - parseFloat(mediaSeca)) / parseFloat(mediaChuva)) * 100).toFixed(1)
+
 export default function DashboardPage() {
-  const chuvaSamples = samples.filter(s => s.estacao === "chuva")
-  const secaSamples = samples.filter(s => s.estacao === "seca")
-  const tipos = [...new Set(samples.map(s => s.tipo))]
-
-  const mediaChuva = chuvaSamples.length > 0
-    ? (chuvaSamples.reduce((acc, s) => acc + s.pct_agua, 0) / chuvaSamples.length).toFixed(1)
-    : "0.0"
-  const mediaSeca = secaSamples.length > 0
-    ? (secaSamples.reduce((acc, s) => acc + s.pct_agua, 0) / secaSamples.length).toFixed(1)
-    : "0.0"
-
-  const reducao = (((parseFloat(mediaChuva) - parseFloat(mediaSeca)) / parseFloat(mediaChuva)) * 100).toFixed(1)
-
   return (
     <div className="min-h-screen bg-background">
       <div className="px-4 py-6 max-w-7xl mx-auto">
@@ -41,7 +41,7 @@ export default function DashboardPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Dashboard Hídrico</h1>
             <p className="text-muted-foreground">
-              Visão geral dos corpos d'água monitorados no Estado de Goiás via sensoriamento remoto.
+              Visão geral dos corpos d'água monitorados via sensoriamento remoto. Dados do iematech_dataset com 18 ROIs no Estado de Goiás.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -58,8 +58,8 @@ export default function DashboardPage() {
 
         <Separator />
 
-        {/* Métricas principais */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
+        {/* Métricas principais expandidas */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-8 gap-4 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total de Amostras</CardTitle>
@@ -67,17 +67,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <CardTitle className="text-2xl font-bold">{samples.length}</CardTitle>
-              <CardDescription className="text-xs">36 amostras do iematech_dataset</CardDescription>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">ROIs Únicas</CardTitle>
-              <Layers className="w-4 h-4 text-blue-500" />
-            </CardHeader>
-            <CardContent>
-              <CardTitle className="text-2xl font-bold">18</CardTitle>
-              <CardDescription className="text-xs">Regiões de interesse catalogadas</CardDescription>
+              <CardDescription className="text-xs">18 ROIs × 2 estações</CardDescription>
             </CardContent>
           </Card>
           <Card>
@@ -102,6 +92,16 @@ export default function DashboardPage() {
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Redução Sazonal</CardTitle>
+              <AlertTriangle className="w-4 h-4 text-red-500" />
+            </CardHeader>
+            <CardContent>
+              <CardTitle className="text-2xl font-bold">{reducao}%</CardTitle>
+              <CardDescription className="text-xs">Perda na estação seca</CardDescription>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Dice (U-Net)</CardTitle>
               <ShieldCheck className="w-4 h-4 text-green-500" />
             </CardHeader>
@@ -120,11 +120,31 @@ export default function DashboardPage() {
               <CardDescription className="text-xs">Intersection over Union</CardDescription>
             </CardContent>
           </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Regiões em Risco</CardTitle>
+              <ShieldAlert className="w-4 h-4 text-yellow-500" />
+            </CardHeader>
+            <CardContent>
+              <CardTitle className="text-2xl font-bold">3</CardTitle>
+              <CardDescription className="text-xs">Reservatórios críticos</CardDescription>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Municípios</CardTitle>
+              <Users className="w-4 h-4 text-blue-500" />
+            </CardHeader>
+            <CardContent>
+              <CardTitle className="text-2xl font-bold">7</CardTitle>
+              <CardDescription className="text-xs">Municípios monitorados</CardDescription>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Mapa resumido */}
-          <Card className="lg:col-span-2">
+          {/* Mapa resumido melhorado */}
+          <Card className="lg:col-span-2 h-full">
             <CardHeader>
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-red-500" />
@@ -144,26 +164,31 @@ export default function DashboardPage() {
                     const x = 30 + ((s.lon + 52) / 12) * 50
                     const y = 70 - ((s.lat + 19) / 12) * 50
                     const cor = s.estacao === "chuva" ? "#3b82f6" : "#f59e0b"
+                    const risco = s.pct_agua < 10 ? "#ef4444" : s.pct_agua < 30 ? "#f59e0b" : "#22c55e"
                     return (
-                      <circle key={i} cx={x} cy={y} r={5} fill={cor} stroke="#ffffff" strokeWidth="1.5" />
+                      <>
+                        <circle key={i} cx={x} cy={y} r={5} fill={cor} stroke="#ffffff" strokeWidth="1.5" />
+                        <circle className="absolute -top-2 -left-2" cx={x} cy={y} r={8} fill={risco} opacity={0.2} />
+                      </>
                     )
                   })}
                 </svg>
                 <div className="absolute bottom-2 left-2 right-2">
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Chuva</span>
-                    <span>Seca</span>
+                    <span>Chuva (azul)</span>
+                    <span>Seca (laranja)</span>
+                    <span>Risco crítico (vermelho)</span>
                   </div>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground mt-2">
-                18 ROIs distribuídas pelo Estado de Goiás. Cores: azul (chuva), laranja (seca).
+                18 ROIs distribuídas pelo Estado de Goiás. Bolas maiores indicam áreas com risco de escassez hídrica.
               </p>
             </CardContent>
           </Card>
 
-          {/* Tipos */}
-          <Card>
+          {/* Tipos com barras de progresso */}
+          <Card className="h-full">
             <CardHeader>
               <CardTitle className="text-sm">Tipos de Corpos d'Água</CardTitle>
             </CardHeader>
@@ -172,15 +197,18 @@ export default function DashboardPage() {
                 {tipos.map((tipo) => {
                   const amostrasTipo = samples.filter(s => s.tipo === tipo)
                   const mediaAgua = (amostrasTipo.reduce((acc, s) => acc + s.pct_agua, 0) / amostrasTipo.length).toFixed(1)
+                  const pctBar = Math.min(100, (parseFloat(mediaAgua) / 100) * 100)
                   return (
                     <div key={tipo} className="flex items-center justify-between p-2 rounded-lg bg-muted/50 border border-border/50">
                       <div>
-                        <span className="text-xs font-medium text-foreground capitalize">{tipo.replace("_", " ")}</span>
+                        <span className="text-xs font-medium text-foreground capitalize block">{tipo.replace("_", " ")}</span>
                         <span className="text-xs text-muted-foreground block">{amostrasTipo.length} amostras</span>
                       </div>
-                      <div className="text-right">
-                        <span className="text-xs font-bold text-foreground">{mediaAgua}%</span>
-                        <span className="text-xs text-muted-foreground">água média</span>
+                      <div className="w-24">
+                        <div className="w-full bg-muted rounded-full h-2">
+                          <div className="h-2 rounded-full bg-blue-500" style={{ width: `${pctBar}%` }} />
+                        </div>
+                        <span className="text-xs font-bold text-foreground mt-1 block text-right">{mediaAgua}%</span>
                       </div>
                     </div>
                   )
@@ -189,15 +217,15 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Variação sazonal */}
-          <Card>
+          {/* Variação sazonal com gráfico de barras */}
+          <Card className="h-full">
             <CardHeader>
-              <CardTitle className="text-sm">Variação Sazonal</CardTitle>
+              <CardTitle className="text-sm">Variação Sazonal Chuva vs Seca</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex items-end gap-2 h-40">
+              <div className="flex items-end gap-2 h-56 pt-4">
                 {[parseFloat(mediaChuva), parseFloat(mediaSeca)].map((val, i) => (
-                  <div key={i} className="flex flex-col items-center gap-1 w-24">
+                  <div key={i} className="flex flex-col items-center gap-1 w-32">
                     <div className={"w-full rounded-t-lg transition-all duration-500 " + (i === 0 ? "bg-blue-500" : "bg-orange-500")} style={{ height: (val / 100) * 100 + "%" }} />
                     <span className="text-xs text-muted-foreground">{i === 0 ? "Chuva" : "Seca"}</span>
                     <span className="text-xs font-bold text-foreground">{val}%</span>
@@ -206,16 +234,16 @@ export default function DashboardPage() {
               </div>
               <div className="mt-4 p-3 rounded-lg bg-muted/50 border border-border/50">
                 <p className="text-xs text-muted-foreground">
-                  Redução média de {reducao}% na cobertura hídrica na estação seca.
+                  Redução média de {reducao}% na cobertura hídrica na estação seca em relação ao período chuvoso.
                 </p>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        <div className="mt-8 flex items-center gap-4 text-sm text-muted-foreground">
+        <div className="mt-8 border-t border-border pt-6 flex items-center gap-4 text-sm text-muted-foreground">
           <Droplets className="w-4 h-4" />
-          <span>Dados do iematech_dataset — 18 ROIs × 2 estações (chuva/seca) • Tensores 256×256×5 (B3, B8, B11, NDWI, MNDWI)</span>
+          <span>Dados do iematech_dataset — 18 ROIs × 2 estações (chuva/seca) • Tensores 256×256×5 (B3, B8, B11, NDWI, MNDWI) • Modelo U-Net ativo</span>
         </div>
       </div>
     </div>

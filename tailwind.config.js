@@ -50,11 +50,22 @@ module.exports = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        water: {
+          DEFAULT: "hsl(var(--water))",
+          light: "hsl(var(--water-light))",
+        },
+        match: "hsl(var(--match))",
+        "risk-high": "hsl(var(--risk-high))",
+        "risk-medium": "hsl(var(--risk-medium))",
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "var(--radius)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      fontFamily: {
+        sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+        mono: ["JetBrains Mono", "monospace"],
       },
     },
   },

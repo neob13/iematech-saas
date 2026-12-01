@@ -1,13 +1,14 @@
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google"
 import "./globals.css"
 
-const inter = Inter({ subsets: ["latin"] })
+const plusJakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans" })
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" })
 
 export const metadata: Metadata = {
-  title: "IEMATECH - Inteligência Geoespacial Hídrica",
+  title: "IemaTech - Inteligência Geoespacial Hídrica",
   description: "SaaS de inteligência geoespacial para produtores rurais, investidores e compradores de terra. Auditoria hídrica, Índice de Resiliência Hídrica e ranking de propriedades com base na disponibilidade de água.",
-  keywords: ["IEMATECH", "monitoramento hídrico", "sensoriamento remoto", "U-Net", "Goiás", "agricultura", "pecuária", "água", "terra rural"]
+  keywords: ["IemaTech", "monitoramento hídrico", "sensoriamento remoto", "U-Net", "Goiás", "agricultura", "pecuária", "água", "terra rural"]
 }
 
 export default function RootLayout({
@@ -16,8 +17,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="pt-BR">
-      <body className={inter.className}>{children}</body>
+    <html lang="pt-BR" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
+      <body className={plusJakarta.className}>{children}</body>
     </html>
   )
 }

@@ -1,24 +1,14 @@
 "use client"
 
-import { useEffect, useState, useMemo, useRef, useCallback } from "react"
-import L from "leaflet"
+import { useEffect, useState, useRef, useCallback } from "react"
+import * as maplibregl from "maplibre-gl"
+// import "maplibre-gl/dist/maplibre-gl.css"
+import { useRouter } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-
-const MARKER_TYPES = [
-  { tipo: "reservatorio_grande", cor: "#3b82f6", texto: "💧", tamanho: [28, 28] },
-  { tipo: "reservatorio_medio", cor: "#f59e0b", texto: "💧", tamanho: [24, 24] },
-  { tipo: "acude_rural", cor: "#10b981", texto: "💧", tamanho: [22, 22] },
-  { tipo: "rio_largo", cor: "#8b5cf6", texto: "💧", tamanho: [26, 26] },
-  { tipo: "hard_negative_urbano", cor: "#ef4444", texto: "✖", tamanho: [20, 20] },
-  { tipo: "rio_medio", cor: "#6366f1", texto: "💧", tamanho: [24, 24] },
-  { tipo: "rio_periurbano", cor: "#ec4899", texto: "💧", tamanho: [22, 22] },
-  { tipo: "manancial", cor: "#14b8a6", texto: "💧", tamanho: [22, 22] },
-  { tipo: "rio_planicie", cor: "#a855f7", texto: "💧", tamanho: [24, 24] },
-  { tipo: "rio_cerrado", cor: "#059669", texto: "💧", tamanho: [22, 22] },
-]
+import { MapPin, Target, RotateCcw, ChevronRight, Filter, Layers } from "lucide-react"
 
 interface Property {
   id: string
@@ -44,100 +34,168 @@ interface GeoMapProps {
   selectedId?: string | null
 }
 
-function createMarkerIcons() {
-  const icons: Record<string, L.DivIcon> = {}
-  MARKER_TYPES.forEach(({ tipo, cor, texto, tamanho }) => {
-    const [w, h] = tamanho
-    icons[tipo] = L.divIcon({
-      className: "custom-div-icon",
-      html: `<div style="background:${cor};width:${w}px;height:${h}px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:${Math.round(w / 2.5)}px;color:white;font-weight:bold;">${texto}</div>`,
-      iconSize: [w, h],
-      iconAnchor: [w / 2, h / 2],
-      popupAnchor: [0, -h / 2],
-    })
-  })
-  return icons
+const RISCO_COLORS: Record<string, string> = {
+  verde: "#16a34a",
+  amarelo: "#ca8a04",
+  vermelho: "#dc2626",
 }
 
 export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps) {
-  const mapRef = useRef<L.Map | null>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const markersRef = useRef<L.Marker[]>([])
-  const icons = useMemo(createMarkerIcons, [])
+  const mapContainer = useRef<HTMLDivElement>(null)
+  const map = useRef<maplibregl.Map | null>(null)
+  const markers = useRef<maplibregl.Marker[]>([])
+  const router = useRouter()
+  const [isLoaded, setIsLoaded] = useState(false)
+  const [mapStyle, setMapStyle] = useState<"streets" | "satellite">("streets")
 
-  const initMap = useCallback(() => {
-    if (!containerRef.current || mapRef.current) return
+  const styleUrl = mapStyle === "streets"
+    ? "https://demotiles.maplibre.org/glyphs/osm-liberty/style.json"
+    : "https://api.maptiler.com/maps/satellite/style.json?key=get_your_own_key"
+
+  // Initialize map
+  useEffect(() => {
+    if (!mapContainer.current || map.current) return
+
     try {
-      mapRef.current = L.map(containerRef.current, {
-        center: [-15.5, -49.5],
-        zoom: 7,
-        zoomControl: false,
+      map.current = new maplibregl.Map({
+        container: mapContainer.current,
+        style: "https://demotiles.maplibre.org/style.json",
+        center: [-49.5, -15.5],
+        zoom: 6,
+        attributionControl: true,
       })
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }).addTo(mapRef.current)
+      map.current.addControl(new maplibregl.NavigationControl(), "top-right")
+      map.current.addControl(new maplibregl.ScaleControl(), "bottom-left")
 
-      L.control.zoom({ position: "topright" }).addTo(mapRef.current)
+      map.current.on("load", () => {
+        setIsLoaded(true)
+      })
+
+      map.current.on("error", (e) => {
+        console.error("Map error:", e)
+      })
     } catch (e) {
-      console.error("Erro ao inicializar mapa:", e)
+      console.error("Error initializing map:", e)
+    }
+
+    return () => {
+      if (map.current) {
+        map.current.remove()
+        map.current = null
+      }
     }
   }, [])
 
-  const updateMarkers = useCallback(() => {
-    if (!mapRef.current) return
-    try {
-      markersRef.current.forEach((m) => mapRef.current!.removeLayer(m))
-      markersRef.current = []
+  // Update markers when properties change
+  useEffect(() => {
+    if (!map.current || !isLoaded) return
 
-      properties.forEach((prop) => {
-        const icon = icons[prop.tipo] || icons.reservatorio_medio
-        const marker = L.marker([prop.lat, prop.lon], { icon })
-        marker.addTo(mapRef.current)
-        markersRef.current.push(marker)
+    // Remove existing markers
+    markers.current.forEach((m) => m.remove())
+    markers.current = []
 
-        const riscoColor = prop.classificacao_risco === "vermelho" ? "text-red-600" : prop.classificacao_risco === "amarelo" ? "text-yellow-600" : "text-green-600"
-        const resiliencia = prop.indice_resiliencia?.toFixed(1) || "N/A"
+    // Add new markers
+    properties.forEach((prop) => {
+      const color = RISCO_COLORS[prop.classificacao_risco || "verde"] || "#3b82f6"
+      const el = document.createElement("div")
+      el.className = "map-marker"
+      el.style.cssText = `
+        width: 24px; height: 24px; border-radius: 50%;
+        background: ${color}; border: 3px solid white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        cursor: pointer; display: flex; align-items: center; justify-content: center;
+        font-size: 12px; color: white; font-weight: bold;
+      `
+      el.textContent = "💧"
+      el.setAttribute("role", "button")
+      el.setAttribute("aria-label", `${prop.nome} - ${prop.classificacao_risco}`)
+      el.setAttribute("tabindex", "0")
 
-        marker.bindPopup(
-          `<div style="min-width:200px;font-family:system-ui,sans-serif;">
-            <h3 style="font-size:14px;font-weight:600;margin-bottom:4px;color:#111827">${prop.nome}</h3>
-            <p style="font-size:12px;color:#6b7280;margin-bottom:6px">${prop.tipo.replace("_", " ")} • ${prop.cidade || "GO"}, ${prop.estado || "GO"}</p>
+      const marker = new maplibregl.Marker({ element: el })
+        .setLngLat([prop.lon, prop.lat])
+        .addTo(map.current!)
+
+      // Popup
+      const popup = new maplibregl.Popup({ offset: 25, maxWidth: "280px" })
+        .setHTML(`
+          <div style="font-family:system-ui,sans-serif;padding:4px;">
+            <h3 style="font-size:14px;font-weight:600;margin:0 0 4px;color:#111827">${prop.nome}</h3>
+            <p style="font-size:12px;color:#6b7280;margin:0 0 6px;">${prop.tipo.replace("_", " ")} • ${prop.cidade || "GO"}, ${prop.estado || "GO"}</p>
             <div style="display:flex;gap:8px;font-size:11px;margin-bottom:6px;">
-              <span style="color:${riscoColor};font-weight:600">${prop.classificacao_risco || "—"}</span>
-              <span style="color:#6b7280">Resiliência: ${resiliencia}</span>
+              <span style="color:${color};font-weight:600;text-transform:capitalize;">${prop.classificacao_risco || "—"}</span>
+              <span style="color:#6b7280">Resiliência: ${prop.indice_resiliencia?.toFixed(1) || "N/A"}</span>
             </div>
-            <div style="font-size:12px;color:#6b7280">Água: ${prop.pct_agua.toFixed(1)}% (chuva)</div>
-          </div>`,
-          { className: "custom-popup" }
-        )
+            <div style="font-size:12px;color:#6b7280;">Água: ${prop.pct_agua.toFixed(1)}% (chuva)</div>
+            <button onclick="window.location.href='/auditoria/${prop.id}'" style="margin-top:8px;width:100%;padding:6px;border:none;border-radius:6px;background:#3b82f6;color:white;font-size:12px;cursor:pointer;font-weight:500;">
+              Ver detalhes
+            </button>
+          </div>
+        `)
 
-        if (selectedId === prop.id) {
-          marker.openPopup()
-          mapRef.current.setView([prop.lat, prop.lon], 14, { animate: true, duration: 1 })
+      marker.setPopup(popup)
+
+      el.addEventListener("click", () => {
+        onPropertySelect(prop.id)
+        marker.togglePopup()
+      })
+
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault()
+          onPropertySelect(prop.id)
+          marker.togglePopup()
         }
       })
 
-      if (properties.length > 0) {
-        const group = L.featureGroup(properties.map((p) => L.marker([p.lat, p.lon])))
-        mapRef.current.fitBounds(group.getBounds().pad(0.1))
-      }
-    } catch (e) {
-      console.error("Erro ao atualizar marcadores:", e)
+      markers.current.push(marker)
+    })
+
+    // Fit bounds
+    if (properties.length > 0) {
+      const bounds = new maplibregl.LngLatBounds()
+      properties.forEach((p) => bounds.extend([p.lon, p.lat]))
+      map.current.fitBounds(bounds, { padding: 60, maxZoom: 12, duration: 1000 })
     }
-  }, [mapRef.current, properties, selectedId, icons])
+  }, [properties, isLoaded, onPropertySelect])
 
+  // Center on selected property
   useEffect(() => {
-    initMap()
-  }, [initMap])
+    if (!map.current || !selectedId) return
+    const prop = properties.find((p) => p.id === selectedId)
+    if (prop) {
+      map.current.flyTo({ center: [prop.lon, prop.lat], zoom: 13, duration: 1000 })
+    }
+  }, [selectedId, properties])
 
-  useEffect(() => {
-    updateMarkers()
-  }, [updateMarkers])
+  const fitBounds = useCallback(() => {
+    if (!map.current || properties.length === 0) return
+    const bounds = new maplibregl.LngLatBounds()
+    properties.forEach((p) => bounds.extend([p.lon, p.lat]))
+    map.current.fitBounds(bounds, { padding: 60, maxZoom: 12, duration: 500 })
+  }, [properties])
 
   return (
-    <div className="relative w-full h-full min-h-[500px]">
-      <div ref={containerRef} className="w-full h-full" />
+    <div className="relative w-full h-full min-h-[400px] bg-muted/30 rounded-lg overflow-hidden">
+      <div ref={mapContainer} className="absolute inset-0 w-full h-full" />
+      {!isLoaded && (
+        <div className="absolute inset-0 flex items-center justify-center bg-muted/50 z-10">
+          <div className="flex flex-col items-center gap-2">
+            <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
+            <p className="text-sm text-muted-foreground">Carregando mapa...</p>
+          </div>
+        </div>
+      )}
+      <div className="absolute top-4 left-4 z-10 flex gap-2">
+        <button
+          onClick={fitBounds}
+          className="bg-white/90 backdrop-blur border border-border rounded-lg shadow-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center gap-2"
+          aria-label="Ajustar mapa aos marcadores"
+        >
+          <RotateCcw className="w-4 h-4" />
+          Ajustar
+        </button>
+      </div>
     </div>
   )
 }
@@ -149,17 +207,24 @@ interface PropertyCardProps {
 }
 
 export function PropertyCard({ property, isSelected, onSelect }: PropertyCardProps) {
+  const router = useRouter()
+  const handleCardClick = () => {
+    router.push(`/auditoria/${property.id}`)
+  }
+
   const riscoColor = property.classificacao_risco === "vermelho" ? "bg-red-100 text-red-700 border-red-200" : property.classificacao_risco === "amarelo" ? "bg-yellow-100 text-yellow-700 border-yellow-200" : "bg-green-100 text-green-700 border-green-200"
   const resiliencia = property.indice_resiliencia?.toFixed(1) || "N/A"
   const agua = property.pct_agua.toFixed(1)
 
   return (
     <Card
-      className={`border ${isSelected ? "border-primary ring-1 ring-primary shadow-sm" : "border-border hover:shadow-md transition-shadow cursor-pointer"}`}
-      onClick={onSelect}
+      className={`border transition-all duration-200 hover:shadow-md cursor-pointer ${isSelected ? "border-primary ring-2 ring-primary/20 shadow-md" : "border-border"}`}
+      onClick={handleCardClick}
+      role="article"
+      aria-label={`${property.nome} - ${property.classificacao_risco}`}
     >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{property.nome}</CardTitle>
+        <CardTitle className="text-sm font-medium truncate">{property.nome}</CardTitle>
         <Badge variant={property.classificacao_risco === "vermelho" ? "destructive" : property.classificacao_risco === "amarelo" ? "warning" : "default"} className={riscoColor}>
           {property.classificacao_risco || "—"}
         </Badge>
@@ -167,47 +232,27 @@ export function PropertyCard({ property, isSelected, onSelect }: PropertyCardPro
       <CardContent className="pt-0">
         <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
           <div className="flex items-center gap-1">
-            <DropletsIcon className="w-3 h-3 text-blue-500" />
-            <span className="text-muted-foreground">{agua}%</span>
+            <span className="text-muted-foreground">Água:</span>
+            <span className="font-medium">{agua}%</span>
           </div>
-          <div className="flex items-center gap-1 justify-end text-right">
+          <div className="flex items-center gap-1 justify-end">
             <span className="font-semibold">{resiliencia}</span>
             <span className="text-muted-foreground">/100</span>
           </div>
         </div>
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium text-muted-foreground uppercase tracking-wider">
             {property.tipo.replace("_", " ")}
           </span>
-          <span className="text-xs font-medium">{property.cidade || "GO"}, {property.estado || "GO"}</span>
+          <span className="text-muted-foreground">{property.cidade || "GO"}, {property.estado || "GO"}</span>
         </div>
       </CardContent>
-      <CardFooter>
-        <Button size="sm" onClick={(e) => { e.stopPropagation(); onSelect() }} className="w-full">
-          Ver detalhes
+      <CardFooter className="pt-2">
+        <Button size="sm" onClick={(e) => { e.stopPropagation(); handleCardClick() }} className="w-full text-xs" aria-label={`Ver detalhes de ${property.nome}`}>
+          Ver detalhes <ChevronRight className="w-3 h-3 ml-1" />
         </Button>
       </CardFooter>
     </Card>
-  )
-}
-
-function DropletsIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    </svg>
   )
 }
 
@@ -219,16 +264,17 @@ export interface GeoMapPageProps {
 
 export function GeoMapPage({ properties, selectedProperty, onPropertySelect }: GeoMapPageProps) {
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-4rem)] overflow-hidden">
-      <div className="flex-1 h-full relative">
+    <div className="flex flex-col lg:flex-row h-full w-full overflow-hidden bg-background rounded-lg border border-border">
+      <div className="flex-1 h-full relative min-h-[300px]">
         <GeoMap properties={properties} onPropertySelect={onPropertySelect} selectedId={selectedProperty?.id ?? null} />
       </div>
-      <div className="w-full lg:w-1/3 h-full bg-background border-l border-border p-4 overflow-y-auto">
+      <div className="w-full lg:w-80 h-full bg-background border-t lg:border-t-0 lg:border-l border-border p-4 overflow-y-auto min-h-[300px]">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-foreground">Propriedades</h2>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-9 px-2">
+              <Button variant="outline" size="sm" className="h-8 px-2 text-xs">
+                <Filter className="w-3 h-3 mr-1" />
                 Filtrar
               </Button>
             </DropdownMenuTrigger>
@@ -249,6 +295,11 @@ export function GeoMapPage({ properties, selectedProperty, onPropertySelect }: G
               onSelect={() => onPropertySelect(prop.id)}
             />
           ))}
+          {properties.length === 0 && (
+            <div className="p-4 text-center text-muted-foreground text-sm">
+              Nenhuma propriedade encontrada.
+            </div>
+          )}
         </div>
       </div>
     </div>

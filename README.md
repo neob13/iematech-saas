@@ -1,4 +1,4 @@
-# IEMATECH SaaS - Monitoramento Hídrico
+# IemaTech - Monitoramento Hídrico
 
 ## Sobre
 Plataforma SaaS para monitoramento de corpos d'água usando sensoriamento remoto e IA, baseada no projeto IEMATECH.

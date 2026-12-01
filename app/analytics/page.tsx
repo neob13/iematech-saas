@@ -250,7 +250,7 @@ export default function AnalyticsPage() {
                 data={[
                   { modelo: "Naive Bayes", acuracia: 85 },
                   { modelo: "SVM", acuracia: 78 },
-                  { modelo: "U-Net (IEMATECH)", acuracia: 98.29 },
+                  { modelo: "U-Net (IemaTech)", acuracia: 98.29 },
                 ]}
                 margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
               >

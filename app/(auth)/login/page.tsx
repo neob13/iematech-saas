@@ -11,17 +11,30 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError("")
 
-    if ((username === "aluno" && password === "aluno") || (username === "admin" && password === "#admin")) {
-      setTimeout(() => {
-        router.push("/dashboard")
-      }, 800)
-    } else {
-      setError("Usuário ou senha incorretos. Use: aluno / aluno")
+    try {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/login/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      })
+
+      const data = await response.json()
+
+      if (response.ok && data.success) {
+        const searchParams = new URLSearchParams(window.location.search)
+        const callbackUrl = searchParams.get("callbackUrl") || "/dashboard"
+        router.push(callbackUrl)
+      } else {
+        setError(data.message || "Usuário ou senha incorretos")
+        setLoading(false)
+      }
+    } catch {
+      setError("Erro ao conectar com o servidor")
       setLoading(false)
     }
   }
@@ -35,7 +48,7 @@ export default function LoginPage() {
               <User className="w-10 h-10 text-white" />
             </div>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">IEMATECH SaaS</h1>
+          <h1 className="text-3xl font-bold text-gray-900">IemaTech</h1>
           <p className="text-gray-600">
             Apresentado por <strong>Luciano Sales</strong> e <strong>Luca Atanazio</strong>
           </p>
@@ -103,7 +116,6 @@ export default function LoginPage() {
         </form>
 
         <div className="text-center text-xs text-gray-400">
-          Credenciais: aluno / aluno  ou  admin / #admin
         </div>
       </div>
     </div>
