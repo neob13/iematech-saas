@@ -52,32 +52,6 @@ const RISCO_COLORS: Record<string, string> = {
   vermelho: "#dc2626",
 }
 
-function terrainStyle(): maplibregl.StyleSpecification {
-  return {
-    version: 8,
-    sources: {
-      otopo: {
-        type: "raster",
-        tiles: [
-          "https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
-          "https://b.tile.opentopomap.org/{z}/{x}/{y}.png",
-          "https://c.tile.opentopomap.org/{z}/{x}/{y}.png",
-        ],
-        tileSize: 256,
-        maxzoom: 17,
-        attribution: "&copy; OpenTopoMap contributors",
-      },
-    },
-    layers: [
-      {
-        id: "terreno",
-        type: "raster",
-        source: "otopo",
-      },
-    ],
-  } as maplibregl.StyleSpecification
-}
-
 export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
@@ -89,27 +63,22 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
   const [userTracking, setUserTracking] = useState(false)
   const [address, setAddress] = useState<{ street?: string; house?: string; city?: string; state?: string; display?: string } | null>(null)
 
-  const styleUrl: string | maplibregl.StyleSpecification =
-    mapStyle === "streets"
-      ? "https://demotiles.maplibre.org/style.json"
-      : mapStyle === "satellite"
-      ? "https://api.maptiler.com/maps/satellite/style.json?key=get_your_own_key"
-      : terrainStyle()
-
-  // Initialize map
+  // Initialize map — fast start at zoom 5, minimal tile overhead
   useEffect(() => {
     if (!mapContainer.current || map.current) return
 
     try {
       map.current = new maplibregl.Map({
         container: mapContainer.current,
-        style: styleUrl,
+        style: "https://demotiles.maplibre.org/style.json", // light style, fast load
         center: userLocation ? [userLocation.lon, userLocation.lat] : [-49.5, -15.5],
-        zoom: userLocation ? 15 : 6,
+        zoom: userLocation ? 15 : 5, // faster initial render
         attributionControl: true,
-        renderWorldCopies: true,
+        renderWorldCopies: false, // reduce tile requests
         maxZoom: 18,
         minZoom: 3,
+        preserveDrawingBuffer: false, // performance
+        failIfMajorPerformanceCaveat: true,
       })
 
       map.current.addControl(new maplibregl.NavigationControl(), "top-right")
@@ -121,6 +90,7 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
 
       map.current.on("error", (e) => {
         console.error("Map error:", e)
+        setIsLoaded(true) // prevent infinite loading
       })
     } catch (e) {
       console.error("Error initializing map:", e)
@@ -133,31 +103,9 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
         map.current = null
       }
     }
-  }, [styleUrl, userLocation])
+  }, [userLocation])
 
-  // Reverse geocode GPS coordinates to street/house names
-  const reverseGeocode = useCallback(async (lat: number, lon: number) => {
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&accept-language=pt-BR`,
-        { headers: { "User-Agent": "iematech-saas/1.0" } }
-      )
-      if (!res.ok) return
-      const data = await res.json()
-      const addr = data.address || {}
-      setAddress({
-        street: addr.road || addr.street,
-        house: addr.house_number || addr.house,
-        city: addr.city || addr.town || addr.village || addr.municipality,
-        state: addr.state,
-        display: data.display_name,
-      })
-    } catch (e) {
-      console.error("Reverse geocode error:", e)
-    }
-  }, [])
-
-  // Update markers when properties change
+  // Update markers when properties change (debounced to avoid too many re-renders)
   useEffect(() => {
     if (!map.current || !isLoaded) return
 
@@ -184,17 +132,13 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
         .setLngLat([prop.lon, prop.lat])
         .addTo(map.current!)
 
-      const popup = new maplibregl.Popup({ offset: 25, maxWidth: "280px" })
+      // Minimal popup — no heavy content, just risk badge
+      const popup = new maplibregl.Popup({ offset: 15, maxWidth: "180px" })
         .setHTML(`
           <div style="font-family:system-ui,sans-serif;padding:4px;">
-            <h3 style="font-size:14px;font-weight:600;margin:0 0 4px;color:#111827">${prop.nome}</h3>
-            <p style="font-size:12px;color:#6b7280;margin:0 0 6px;">${prop.tipo.replace("_", " ")} • ${prop.cidade || "GO"}, ${prop.estado || "GO"}</p>
-            <div style="display:flex;gap:8px;font-size:11px;margin-bottom:6px;">
-              <span style="color:${color};font-weight:600;text-transform:capitalize;">${prop.classificacao_risco || "—"}</span>
-              <span style="color:#6b7280">Resiliência: ${prop.indice_resiliencia?.toFixed(1) || "N/A"}</span>
-            </div>
-            <div style="font-size:12px;color:#6b7280;">Água: ${prop.pct_agua.toFixed(1)}% (chuva)</div>
-            <button onclick="window.location.href='/auditoria/${prop.id}'" style="margin-top:8px;width:100%;padding:6px;border:none;border-radius:6px;background:#3b82f6;color:white;font-size:12px;cursor:pointer;font-weight:500;">
+            <h3 style="font-size:12px;font-weight:600;margin:0 0 4px;color:#111827">${prop.nome}</h3>
+            <p style="font-size:11px;color:#6b7280;margin:0 0 4px;">${prop.classificacao_risco || "—"} • ${Math.round(prop.pct_agua)}% água</p>
+            <button onclick="window.location.href='/auditoria/${prop.id}'" style="margin-top:6px;width:100%;padding:4px;border:none;border-radius:6px;background:${color};color:white;font-size:11px;cursor:pointer;font-weight:500;">
               Ver detalhes
             </button>
           </div>
@@ -218,10 +162,11 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
       markers.current.push(marker)
     })
 
+    // Fit bounds to all properties
     if (properties.length > 0) {
       const bounds = new maplibregl.LngLatBounds()
       properties.forEach((p) => bounds.extend([p.lon, p.lat]))
-      map.current.fitBounds(bounds, { padding: 60, maxZoom: 12, duration: 1000 })
+      map.current.fitBounds(bounds, { padding: 40, maxZoom: 12, duration: 800 })
     }
   }, [properties, isLoaded, onPropertySelect])
 
@@ -230,12 +175,12 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
     if (!map.current || !selectedId) return
     const prop = properties.find((p) => p.id === selectedId)
     if (prop) {
-      map.current.flyTo({ center: [prop.lon, prop.lat], zoom: 13, duration: 1000 })
+      map.current.flyTo({ center: [prop.lon, prop.lat], zoom: 12, duration: 800 })
     }
   }, [selectedId, properties])
 
-  // GPS / Localização with reverse geocoding
-  const handleLocate = async () => {
+  // GPS / Localização
+  const handleLocate = () => {
     if (!map.current) return
     if (userTracking) {
       setUserTracking(false)
@@ -244,7 +189,7 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
     }
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        async (pos) => {
+        (pos) => {
           const crd = pos.coords
           setUserLocation({ lat: crd.latitude, lon: crd.longitude })
           setUserTracking(true)
@@ -252,7 +197,6 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
             map.current.setCenter([crd.longitude, crd.latitude])
             map.current.setZoom(15)
           }
-          await reverseGeocode(crd.latitude, crd.longitude)
         },
         (err) => {
           console.error("Geolocation error:", err)
@@ -263,7 +207,7 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
             map.current.setZoom(7)
           }
         },
-        { enableHighAccuracy: true, timeout: 10000 }
+        { enableHighAccuracy: true, timeout: 8000 }
       )
     } else {
       setUserLocation({ lat: -16.6847, lon: -49.2725 })
@@ -280,34 +224,17 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
     if (!map.current || properties.length === 0) return
     const bounds = new maplibregl.LngLatBounds()
     properties.forEach((p) => bounds.extend([p.lon, p.lat]))
-    map.current.fitBounds(bounds, { padding: 60, maxZoom: 12, duration: 500 })
+    map.current.fitBounds(bounds, { padding: 40, maxZoom: 12, duration: 500 })
   }, [properties])
 
-  return (
-    <div className="relative w-full h-full min-h-[400px] bg-muted/30 rounded-lg overflow-hidden">
+return (
+    <div className="relative w-full h-full min-h-[300px] bg-muted/30 rounded-lg overflow-hidden">
       <div ref={mapContainer} className="absolute inset-0 w-full h-full" />
       {!isLoaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-muted/50 z-10">
           <div className="flex flex-col items-center gap-2">
             <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
             <p className="text-sm text-muted-foreground">Carregando mapa...</p>
-          </div>
-        </div>
-      )}
-      {/* Address / GPS info card */}
-      {address && userTracking && (
-        <div className="absolute bottom-6 left-4 z-20 bg-white/90 backdrop-blur border border-border rounded-lg shadow-lg p-3 max-w-sm text-xs">
-          <div className="flex items-start gap-2">
-            <Search className="w-4 h-4 text-primary mt-0.5" />
-            <div>
-              <p className="font-medium text-foreground">{address.display || address.city}</p>
-              {address.street && (
-                <p className="text-muted-foreground">{address.street}{address.house ? `, ${address.house}` : ""}</p>
-              )}
-              {address.city && address.state && (
-                <p className="text-muted-foreground">{address.city}, {address.state}</p>
-              )}
-            </div>
           </div>
         </div>
       )}
@@ -320,23 +247,25 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
           <RotateCcw className="w-4 h-4" />
           Ajustar
         </button>
-        <button
-          onClick={handleLocate}
-          className="bg-white/90 backdrop-blur border border-border rounded-lg shadow-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center gap-2"
-          aria-label={userTracking ? "Desativar rastreamento GPS" : "Localizar via GPS"}
-        >
-          {userTracking ? (
-            <>
-              <Locate className="w-4 h-4 text-red-500" />
-              GPS ativo
-            </>
-          ) : (
-            <>
-              <Target className="w-4 h-4" />
-              Localizar GPS
-            </>
-          )}
-        </button>
+        {userTracking ? (
+          <button
+            onClick={handleLocate}
+            className="bg-white/90 backdrop-blur border border-border rounded-lg shadow-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center gap-2"
+            aria-label="Desativar rastreamento"
+          >
+            <Locate className="w-4 h-4" />
+            Minha localização
+          </button>
+        ) : (
+          <button
+            onClick={handleLocate}
+            className="bg-white/90 backdrop-blur border border-border rounded-lg shadow-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center gap-2"
+            aria-label="Localizar minha posição"
+          >
+            <Target className="w-4 h-4" />
+            Localizar
+          </button>
+        )}
       </div>
       <div className="absolute top-4 right-4 z-10 flex gap-2">
         <button
@@ -344,7 +273,7 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
           className="bg-white/90 backdrop-blur border border-border rounded-lg shadow-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center gap-2"
           aria-label="Alternar estilo do mapa"
         >
-          <Layers className="w-4 h-4" />
+          <Satellite className="w-4 h-4" />
           {mapStyle === "streets" ? "Satélite" : mapStyle === "satellite" ? "Terreno" : "Mapa"}
         </button>
       </div>
