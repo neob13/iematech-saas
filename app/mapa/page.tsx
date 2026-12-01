@@ -15,7 +15,7 @@ const GeoMapPage = dynamic(
 )
 
 interface SoloAguaData {
-  municipio: { nome: string; estado: string; regiao: string; codigo_ibge: string }
+  municipio: { nome: string; estado: string; regiao: string; regiaoSub?: string; codigo_ibge: string }
   solo: {
     tipo: string
     textura: string
@@ -47,7 +47,7 @@ export default function MapaPage() {
   const [buscaMunicipio, setBuscaMunicipio] = useState("")
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/propriedades/`)
+    fetch("/api/propriedades/")
       .then((r) => r.json())
       .then((data) => {
         setProperties(data.properties || [])
@@ -67,7 +67,7 @@ export default function MapaPage() {
     if (!municipio.trim()) return
     setSoloAguaLoading(true)
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/solo-agua/${encodeURIComponent(municipio)}`)
+      const response = await fetch(`/api/solo-agua/${encodeURIComponent(municipio)}`)
       const data = await response.json()
       setSoloAgua(data)
       setBuscaMunicipio(municipio)
@@ -143,7 +143,7 @@ export default function MapaPage() {
                   <Mountain className="w-4 h-4" />
                   Solo: {soloAgua.municipio.nome}
                 </CardTitle>
-                <CardDescription>{soloAgua.municipio.estado} • Região: {soloAgua.municipio.regiao}</CardDescription>
+                <CardDescription>{soloAgua.municipio.estado} • Região: {soloAgua.municipio.regiaoSub || soloAgua.municipio.regiao}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex justify-between text-sm">

@@ -52,6 +52,72 @@ const RISCO_COLORS: Record<string, string> = {
   vermelho: "#dc2626",
 }
 
+// Base style: lightweight raster OSM for fast load
+function baseStyle(): maplibregl.StyleSpecification {
+  return {
+    version: 8,
+    sources: {
+      osm: {
+        type: "raster",
+        tiles: ["https://a.tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        attribution: "&copy; OpenStreetMap contributors",
+        maxzoom: 19,
+      },
+    },
+    layers: [
+      {
+        id: "osm",
+        type: "raster",
+        source: "osm",
+      },
+    ],
+  }
+}
+
+// 3D terrain style: OSM base + hillshade + DEM terrain
+function terrain3DStyle(): maplibregl.StyleSpecification {
+  return {
+    version: 8,
+    sources: {
+      osm: {
+        type: "raster",
+        tiles: ["https://a.tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        attribution: "&copy; OpenStreetMap contributors",
+        maxzoom: 19,
+      },
+      terrainSource: {
+        type: "raster-dem",
+        url: "https://tiles.mapterhorn.com/tilejson.json",
+      },
+      hillshadeSource: {
+        type: "raster-dem",
+        url: "https://tiles.mapterhorn.com/tilejson.json",
+      },
+    },
+    layers: [
+      {
+        id: "osm",
+        type: "raster",
+        source: "osm",
+      },
+      {
+        id: "hills",
+        type: "hillshade",
+        source: "hillshadeSource",
+        layout: { visibility: "visible" },
+        paint: { "hillshade-shadow-color": "#473B24" },
+      },
+    ],
+    terrain: {
+      source: "terrainSource",
+      exaggeration: 1.5,
+    },
+    sky: {},
+  }
+}
+
 export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
@@ -63,26 +129,44 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
   const [userTracking, setUserTracking] = useState(false)
   const [address, setAddress] = useState<{ street?: string; house?: string; city?: string; state?: string; display?: string } | null>(null)
 
-  // Initialize map — fast start at zoom 5, minimal tile overhead
+  // Initialize map with the appropriate style
   useEffect(() => {
     if (!mapContainer.current || map.current) return
 
     try {
+      const style = mapStyle === "terreno" ? terrain3DStyle() : baseStyle()
       map.current = new maplibregl.Map({
         container: mapContainer.current,
-        style: "https://demotiles.maplibre.org/style.json", // light style, fast load
+        style: style,
         center: userLocation ? [userLocation.lon, userLocation.lat] : [-49.5, -15.5],
-        zoom: userLocation ? 15 : 5, // faster initial render
+        zoom: mapStyle === "terreno" ? 10 : (userLocation ? 15 : 5),
+        pitch: mapStyle === "terreno" ? 60 : 0,
+        bearing: 0,
         attributionControl: true,
-        renderWorldCopies: false, // reduce tile requests
+        renderWorldCopies: false,
         maxZoom: 18,
+        maxPitch: 85,
         minZoom: 3,
-        preserveDrawingBuffer: false, // performance
-        failIfMajorPerformanceCaveat: true,
       })
 
-      map.current.addControl(new maplibregl.NavigationControl(), "top-right")
+      map.current.addControl(
+        new maplibregl.NavigationControl({
+          visualizePitch: true,
+          showZoom: true,
+          showCompass: true,
+        }),
+        "top-right"
+      )
       map.current.addControl(new maplibregl.ScaleControl(), "bottom-left")
+
+      if (mapStyle === "terreno") {
+        map.current.addControl(
+          new maplibregl.TerrainControl({
+            source: "terrainSource",
+            exaggeration: 1.5,
+          })
+        )
+      }
 
       map.current.on("load", () => {
         setIsLoaded(true)
@@ -90,7 +174,7 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
 
       map.current.on("error", (e) => {
         console.error("Map error:", e)
-        setIsLoaded(true) // prevent infinite loading
+        setIsLoaded(true)
       })
     } catch (e) {
       console.error("Error initializing map:", e)
@@ -102,10 +186,11 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
         map.current.remove()
         map.current = null
       }
+      setIsLoaded(false)
     }
-  }, [userLocation])
+  }, [mapStyle, userLocation])
 
-  // Update markers when properties change (debounced to avoid too many re-renders)
+  // Update markers when properties change
   useEffect(() => {
     if (!map.current || !isLoaded) return
 
@@ -132,7 +217,6 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
         .setLngLat([prop.lon, prop.lat])
         .addTo(map.current!)
 
-      // Minimal popup — no heavy content, just risk badge
       const popup = new maplibregl.Popup({ offset: 15, maxWidth: "180px" })
         .setHTML(`
           <div style="font-family:system-ui,sans-serif;padding:4px;">
@@ -162,7 +246,6 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
       markers.current.push(marker)
     })
 
-    // Fit bounds to all properties
     if (properties.length > 0) {
       const bounds = new maplibregl.LngLatBounds()
       properties.forEach((p) => bounds.extend([p.lon, p.lat]))
@@ -227,8 +310,8 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
     map.current.fitBounds(bounds, { padding: 40, maxZoom: 12, duration: 500 })
   }, [properties])
 
-return (
-    <div className="relative w-full h-full min-h-[300px] bg-muted/30 rounded-lg overflow-hidden">
+  return (
+    <div className="relative w-full h-full min-h-[400px] bg-muted/30 rounded-lg overflow-hidden">
       <div ref={mapContainer} className="absolute inset-0 w-full h-full" />
       {!isLoaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-muted/50 z-10">
@@ -274,7 +357,7 @@ return (
           aria-label="Alternar estilo do mapa"
         >
           <Satellite className="w-4 h-4" />
-          {mapStyle === "streets" ? "Satélite" : mapStyle === "satellite" ? "Terreno" : "Mapa"}
+          {mapStyle === "streets" ? "Satélite" : mapStyle === "satellite" ? "Terreno 3D" : "Mapa"}
         </button>
       </div>
     </div>
