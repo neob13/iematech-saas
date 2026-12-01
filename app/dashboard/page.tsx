@@ -4,8 +4,22 @@ import { MapPin, Activity, TrendingUp, Droplets, Layers, ShieldAlert, ShieldChec
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
+import dynamic from "next/dynamic"
+import { useEffect, useState } from "react"
+import type { Property } from "@/components/maps/GeoMap"
 
-const samples = [
+interface DashboardSample {
+  id: string
+  tipo: string
+  estacao: "chuva" | "seca"
+  lon: number
+  lat: number
+  pct_agua: number
+  mndwi_medio: number
+  split: string
+}
+
+const samples: DashboardSample[] = [
   { id: "goias_norte_serra_mesa_chuva", tipo: "reservatorio_grande", estacao: "chuva", lon: -48.315, lat: -13.842, pct_agua: 80.4825, mndwi_medio: 0.0818, split: "train" },
   { id: "goias_norte_serra_mesa_seca", tipo: "reservatorio_grande", estacao: "seca", lon: -48.315, lat: -13.842, pct_agua: 81.3904, mndwi_medio: 0.1494, split: "train" },
   { id: "goias_sul_corumba_i_chuva", tipo: "reservatorio_medio", estacao: "chuva", lon: -48.512, lat: -16.325, pct_agua: 32.61, mndwi_medio: -0.5207, split: "val" },
@@ -20,18 +34,32 @@ const samples = [
   { id: "goias_centro_urbano_anapolis_seca", tipo: "hard_negative_urbano", estacao: "seca", lon: -49.0, lat: -16.0, pct_agua: 0.0, mndwi_medio: -0.45, split: "test" },
 ]
 
-const chuvaSamples = samples.filter(s => s.estacao === "chuva")
-const secaSamples = samples.filter(s => s.estacao === "seca")
-const tipos = [...new Set(samples.map(s => s.tipo))]
+const chuvaSamples = samples.filter((s) => s.estacao === "chuva")
+const secaSamples = samples.filter((s) => s.estacao === "seca")
 
-const mediaChuva = chuvaSamples.length > 0
-  ? (chuvaSamples.reduce((acc, s) => acc + s.pct_agua, 0) / chuvaSamples.length).toFixed(1)
-  : "0.0"
-const mediaSeca = secaSamples.length > 0
-  ? (secaSamples.reduce((acc, s) => acc + s.pct_agua, 0) / secaSamples.length).toFixed(1)
-  : "0.0"
-
+const mediaChuva = chuvaSamples.length > 0 ? (chuvaSamples.reduce((acc, s) => acc + s.pct_agua, 0) / chuvaSamples.length).toFixed(1) : "0.0"
+const mediaSeca = secaSamples.length > 0 ? (secaSamples.reduce((acc, s) => acc + s.pct_agua, 0) / secaSamples.length).toFixed(1) : "0.0"
 const reducao = (((parseFloat(mediaChuva) - parseFloat(mediaSeca)) / parseFloat(mediaChuva)) * 100).toFixed(1)
+
+const sampleProperties: Property[] = samples.map((s) => ({
+  id: s.id,
+  nome: s.id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+  tipo: s.tipo,
+  estacao: s.estacao,
+  lat: s.lat,
+  lon: s.lon,
+  pct_agua: s.pct_agua,
+  mndwi_medio: s.mndwi_medio,
+  split: s.split,
+  classificacao_risco: s.pct_agua < 10 ? "vermelho" : s.pct_agua < 30 ? "amarelo" : "verde",
+  cidade: "Goiás",
+  estado: "GO",
+}))
+
+const GeoMapPage = dynamic(
+  () => import("@/components/maps/GeoMap").then((mod) => mod.GeoMapPage),
+  { ssr: false, loading: () => <p className="text-muted-foreground">Carregando mapa...</p> }
+)
 
 export default function DashboardPage() {
   return (
@@ -143,7 +171,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Mapa resumido melhorado */}
+          {/* Mapa com terreno e scores */}
           <Card className="lg:col-span-2 h-full">
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -152,39 +180,15 @@ export default function DashboardPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="aspect-[4/3] rounded-xl border border-border bg-muted/50 relative flex items-center justify-center">
-                <svg className="w-full h-full text-muted-foreground/30" viewBox="0 0 100 100" preserveAspectRatio="none">
-                  <path
-                    d="M20,30 Q40,20 60,30 Q80,40 75,60 Q70,80 50,90 Q30,80 25,60 Q20,40 20,30"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-                  {samples.map((s, i) => {
-                    const x = 30 + ((s.lon + 52) / 12) * 50
-                    const y = 70 - ((s.lat + 19) / 12) * 50
-                    const cor = s.estacao === "chuva" ? "#3b82f6" : "#f59e0b"
-                    const risco = s.pct_agua < 10 ? "#ef4444" : s.pct_agua < 30 ? "#f59e0b" : "#22c55e"
-                    return (
-                      <>
-                        <circle key={i} cx={x} cy={y} r={5} fill={cor} stroke="#ffffff" strokeWidth="1.5" />
-                        <circle className="absolute -top-2 -left-2" cx={x} cy={y} r={8} fill={risco} opacity={0.2} />
-                      </>
-                    )
-                  })}
-                </svg>
-                <div className="absolute bottom-2 left-2 right-2">
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Chuva (azul)</span>
-                    <span>Seca (laranja)</span>
-                    <span>Risco crítico (vermelho)</span>
-                  </div>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                18 ROIs distribuídas pelo Estado de Goiás. Bolas maiores indicam áreas com risco de escassez hídrica.
-              </p>
+              <GeoMapPage properties={sampleProperties} onPropertySelect={() => {}} selectedId={null} />
             </CardContent>
+            <CardFooter className="pt-2">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Chuva (azul)</span>
+                <span>Seca (laranja)</span>
+                <span>Risco crítico (vermelho)</span>
+              </div>
+            </CardFooter>
           </Card>
 
           {/* Tipos com barras de progresso */}
@@ -194,8 +198,8 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {tipos.map((tipo) => {
-                  const amostrasTipo = samples.filter(s => s.tipo === tipo)
+                {["reservatorio_grande", "reservatorio_medio", "acude_rural", "rio_largo", "hard_negative_urbano"].map((tipo) => {
+                  const amostrasTipo = samples.filter((s) => s.tipo === tipo)
                   const mediaAgua = (amostrasTipo.reduce((acc, s) => acc + s.pct_agua, 0) / amostrasTipo.length).toFixed(1)
                   const pctBar = Math.min(100, (parseFloat(mediaAgua) / 100) * 100)
                   return (
