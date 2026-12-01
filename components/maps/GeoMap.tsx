@@ -378,7 +378,7 @@ export function PropertyCard({ property, isSelected, onSelect }: PropertyCardPro
       className={`border transition-all duration-200 hover:shadow-md cursor-pointer ${isSelected ? "border-primary ring-2 ring-primary/20 shadow-md" : "border-border"}`}
       onClick={handleCardClick}
       role="article"
-      aria-label={`${property.nome} - ${property.classificacao_risco`}`}
+      aria-label={`${property.nome} - ${property.classificacao_risco}`}
     >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium truncate">{property.nome}</CardTitle>
