@@ -24,6 +24,40 @@ interface MunicipioInfo {
   regiao: string
   regiaoSub: string
   codigo_ibge: string
+  lat: number
+  lon: number
+}
+
+// Coordenadas aproximadas (centroide) dos municípios de Goiás mais relevantes
+const CIDADE_COORDS: Record<string, { lat: number; lon: number }> = {
+  "minacu": { lat: -13.52, lon: -48.38 },
+  "luziânia": { lat: -46.54, lon: -48.15 },
+  "porangatu": { lat: -54.06, lon: -49.09 },
+  "goiânia": { lat: -46.51, lon: -48.28 },
+  "anápolis": { lat: -16.9, lon: -48.43 },
+  "formosa": { lat: -46.33, lon: -48.21 },
+  "catalão": { lat: -46.22, lon: -48.37 },
+  "rio verde": { lat: -17.86, lon: -51.43 },
+  "serra mesa": { lat: -13.84, lon: -48.31 },
+  "corumbá": { lat: -16.32, lon: -48.51 },
+  "tocantins": { lat: -14.31, lon: -48.62 },
+  "abadia de goiás": { lat: -46.78, lon: -48.43 },
+  "valparaíso de goiás": { lat: -46.28, lon: -48.48 },
+  "trindade": { lat: -48.38, lon: -51.52 },
+  "goianorte": { lat: -43.87, lon: -47.92 },
+  "goiás": { lat: -21.52, lon: -49.26 },
+  "nova célia": { lat: -44.98, lon: -45.86 },
+  "pedro osório": { lat: -45.85, lon: -43.15 },
+  "ouro verde de goiás": { lat: -14.88, lon: -49.6 },
+  "caiapônia": { lat: -22.87, lon: -48.88 },
+  "edéia": { lat: -49.32, lon: -49.64 },
+  "araci": { lat: -14.02, lon: -49.44 },
+  "morro do chão": { lat: -13.86, lon: -48.96 },
+  "araguaçu": { lat: -13.87, lon: -48.78 },
+  "buriti dos rodrigues": { lat: -12.49, lon: -48.88 },
+  "cristalina": { lat: -49.94, lon: -49.85 },
+  "emas": { lat: -46.58, lon: -48.53 },
+  "geriação": { lat: -44.11, lon: -46.73 },
 }
 
 const SOLO_POR_REGIAO: Record<string, SoloInfo> = {
@@ -142,8 +176,12 @@ export async function GET(
     descricao: "Sem dados específicos disponíveis para este município. Recomenda-se consulta técnica local.",
   }
 
+  // Adiciona coordenadas aproximadas ao município
+  const cidadeNormalizada = normalize(municipioInfo.nome)
+  const coords = CIDADE_COORDS[cidadeNormalizada] || { lat: 0, lon: 0 }
+
   return NextResponse.json({
-    municipio: municipioInfo,
+    municipio: { ...municipioInfo, lat: coords.lat, lon: coords.lon },
     solo: SOLO_POR_REGIAO[regiao] || SOLO_POR_REGIAO["Centro-Oeste"],
     agua,
     fonte: "IBGE + estimativa técnica",

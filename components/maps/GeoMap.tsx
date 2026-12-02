@@ -45,6 +45,7 @@ interface GeoMapProps {
   onPropertySelect: (id: string) => void
   selectedId?: string | null
   onFlyTo?: (lon: number, lat: number, zoom?: number) => void
+  cityMarker?: { nome: string; lat: number; lon: number }
 }
 
 const RISCO_COLORS: Record<string, string> = {
@@ -119,7 +120,7 @@ function terrain3DStyle(): maplibregl.StyleSpecification {
   }
 }
 
-export function GeoMap({ properties, onPropertySelect, selectedId, onFlyTo }: GeoMapProps) {
+export function GeoMap({ properties, onPropertySelect, selectedId, onFlyTo, cityMarker }: GeoMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const markers = useRef<maplibregl.Marker[]>([])
@@ -239,12 +240,34 @@ export function GeoMap({ properties, onPropertySelect, selectedId, onFlyTo }: Ge
       markers.current.push(marker)
     })
 
-    if (properties.length > 0) {
-      const bounds = new maplibregl.LngLatBounds()
-      properties.forEach((p) => bounds.extend([p.lon, p.lat]))
-      map.current.fitBounds(bounds, { padding: 40, maxZoom: 12, duration: 800 })
-    }
-  }, [properties, isLoaded, onPropertySelect])
+      if (properties.length > 0) {
+        const bounds = new maplibregl.LngLatBounds()
+        properties.forEach((p) => bounds.extend([p.lon, p.lat]))
+        map.current.fitBounds(bounds, { padding: 40, maxZoom: 12, duration: 800 })
+      }
+
+      // Render city marker (searched municipality)
+      if (cityMarker) {
+        const cityEl = document.createElement("div")
+        cityEl.className = "city-marker"
+        cityEl.style.cssText = `
+          width: 20px; height: 20px; border-radius: 50%; background: #dc2626;
+          border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+          position: relative;
+        `
+        cityEl.textContent = "🏙️"
+        const cityMarkerEl = new maplibregl.Marker({ element: cityEl, color: "#dc2626" })
+          .setLngLat([cityMarker.lon, cityMarker.lat])
+          .setPopup(new maplibregl.Popup({ offset: 20, maxWidth: "200px" }).setHTML(`
+            <div style="font-family:system-ui,sans-serif;padding:4px;">
+              <div style="font-weight:600;font-size:12px;color:#111827">${cityMarker.nome}</div>
+              <div style="font-size:11px;color:#6b7280;">Município selecionado</div>
+            </div>
+          `))
+          .addTo(map.current!)
+        markers.current.push(cityMarkerEl)
+      }
+    }, [properties, isLoaded, onPropertySelect, cityMarker])
 
   // Center on selected property
   useEffect(() => {
@@ -423,9 +446,10 @@ export interface GeoMapPageProps {
   selectedProperty?: Property | null
   onPropertySelect: (id: string) => void
   onFlyTo?: (lon: number, lat: number, zoom?: number) => void
+  cityMarker?: { nome: string; lat: number; lon: number }
 }
 
-export function GeoMapPage({ properties, selectedProperty, onPropertySelect, onFlyTo }: GeoMapPageProps) {
+export function GeoMapPage({ properties, selectedProperty, onPropertySelect, onFlyTo, cityMarker }: GeoMapPageProps) {
   const [filterRisco, setFilterRisco] = useState<string | null>(null)
 
   const filteredProperties = filterRisco
@@ -435,7 +459,7 @@ export function GeoMapPage({ properties, selectedProperty, onPropertySelect, onF
   return (
     <div className="flex flex-col lg:flex-row h-full w-full overflow-hidden bg-background rounded-lg border border-border">
       <div className="flex-1 h-full relative min-h-[300px]">
-        <GeoMap properties={filteredProperties} onPropertySelect={onPropertySelect} selectedId={selectedProperty?.id ?? null} onFlyTo={onFlyTo} />
+        <GeoMap properties={filteredProperties} onPropertySelect={onPropertySelect} selectedId={selectedProperty?.id ?? null} onFlyTo={onFlyTo} cityMarker={cityMarker} />
       </div>
       <div className="w-full lg:w-80 h-full bg-background border-t lg:border-t-0 lg:border-l border-border p-4 overflow-y-auto min-h-[300px]">
         <div className="flex items-center justify-between mb-4">

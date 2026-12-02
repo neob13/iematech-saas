@@ -25,6 +25,7 @@ export async function GET(request: Request) {
   const tipo = searchParams.get("tipo")
   const estado = searchParams.get("estado")
   const risco = searchParams.get("risco")
+  const municipio = searchParams.get("municipio")
   const limit = parseInt(searchParams.get("limit") || "50")
 
   // Se Supabase estiver configurado, usar dados em tempo real
@@ -36,6 +37,7 @@ export async function GET(request: Request) {
       if (tipo) query = query.eq("tipo_propriedade", tipo)
       if (estado) query = query.eq("estado", estado)
       if (risco) query = query.eq("classificacao_risco", risco)
+      if (municipio) query = query.ilike("cidade", `%${municipio}%`)
 
       query = query.limit(limit)
 
@@ -68,6 +70,7 @@ export async function GET(request: Request) {
         if (tipo) filtered = filtered.filter((p) => p.tipo === tipo)
         if (estado) filtered = filtered.filter((p) => p.estado === estado)
         if (risco) filtered = filtered.filter((p) => p.classificacao_risco === risco)
+        if (municipio) filtered = filtered.filter((p) => p.cidade?.toLowerCase().includes(municipio.toLowerCase()))
         return NextResponse.json({ properties: filtered.slice(0, limit), total: filtered.length, source: "hardcoded" })
       }
 
@@ -83,6 +86,7 @@ export async function GET(request: Request) {
   if (tipo) filtered = filtered.filter((p) => p.tipo === tipo)
   if (estado) filtered = filtered.filter((p) => p.estado === estado)
   if (risco) filtered = filtered.filter((p) => p.classificacao_risco === risco)
+  if (municipio) filtered = filtered.filter((p) => p.cidade?.toLowerCase().includes(municipio.toLowerCase()))
 
   return NextResponse.json({ properties: filtered.slice(0, limit), total: filtered.length })
 }

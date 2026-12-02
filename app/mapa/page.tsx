@@ -16,7 +16,7 @@ const GeoMapPage = dynamic(
 )
 
 interface SoloAguaData {
-  municipio: { nome: string; estado: string; regiao: string; regiaoSub?: string; codigo_ibge: string }
+  municipio: { nome: string; estado: string; regiao: string; regiaoSub?: string; codigo_ibge: string; lat: number; lon: number }
   solo: {
     tipo: string
     textura: string
@@ -50,6 +50,7 @@ function MapaPageContent() {
   const [soloAguaLoading, setSoloAguaLoading] = useState(false)
   const [municipioInput, setMunicipioInput] = useState("")
   const [buscaMunicipio, setBuscaMunicipio] = useState("")
+  const [cityFocus, setCityFocus] = useState<{ nome: string; lat: number; lon: number } | null>(null)
 
   useEffect(() => {
     fetch("/api/propriedades/")
@@ -80,10 +81,27 @@ function MapaPageContent() {
     if (!municipio.trim()) return
     setSoloAguaLoading(true)
     try {
+      // Fetch solo-agua + cidade info (with lat/lon)
       const response = await fetch(`/api/solo-agua/${encodeURIComponent(municipio)}`)
       const data = await response.json()
       setSoloAgua(data)
-      setBuscaMunicipio(municipio)
+
+      // Update city focus with coordinates from API
+      if (data.municipio?.lat && data.municipio?.lon) {
+        setCityFocus({
+          nome: data.municipio.nome,
+          lat: data.municipio.lat,
+          lon: data.municipio.lon,
+        })
+      }
+
+      // Fetch properties for that municipality (potential properties within radius)
+      const propsResponse = await fetch(`/api/propriedades?municipio=${encodeURIComponent(municipio)}`)
+      const propsData = await propsResponse.json()
+      if (propsData.properties) {
+        setProperties(propsData.properties)
+        setBuscaMunicipio("") // Clear buscaMunicipio since we're filtering server-side
+      }
     } catch {
       setSoloAgua(null)
     } finally {
@@ -247,14 +265,15 @@ function MapaPageContent() {
         </div>
 
         <div className="h-[500px] md:h-[600px] w-full rounded-xl overflow-hidden border border-border shadow-sm">
-          <GeoMapPage
-            properties={filteredProperties}
-            selectedProperty={selectedProperty}
-            onPropertySelect={(id) => {
-              const prop = filteredProperties.find((p) => p.id === id)
-              setSelectedProperty(prop || null)
-            }}
-          />
+<GeoMapPage
+              properties={filteredProperties}
+              selectedProperty={selectedProperty}
+              onPropertySelect={(id) => {
+                const prop = filteredProperties.find((p) => p.id === id)
+                setSelectedProperty(prop || null)
+              }}
+              cityMarker={cityFocus}
+            />
         </div>
       </div>
     </div>
