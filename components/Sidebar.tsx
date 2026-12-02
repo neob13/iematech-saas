@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { LayoutDashboard, Map, BarChart2, FileText, LogOut, ShieldAlert } from "lucide-react"
+import { useState, useEffect } from "react"
+import { LayoutDashboard, Map, BarChart2, FileText, LogOut, ShieldAlert, ShieldCheck, Users } from "lucide-react"
 import Link from "next/link"
 
 const navItems = [
@@ -12,6 +12,14 @@ const navItems = [
 ]
 
 export default function Sidebar() {
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  useEffect(() => {
+    const cookie = document.cookie.split("; ").find((row) => row.startsWith("auth_user="))
+    const authUser = cookie?.split("=")[1]
+    setIsAdmin(authUser === "admin")
+  }, [])
+
   return (
     <aside className="fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 dark:bg-gray-900 dark:border-gray-800 flex flex-col">
       <div className="p-6 border-b border-gray-200 dark:border-gray-800">
@@ -37,6 +45,16 @@ export default function Sidebar() {
             </Link>
           )
         })}
+
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-primary transition-all bg-purple-50 border border-purple-200"
+          >
+            <ShieldCheck className="w-5 h-5 text-purple-600" />
+            <span className="font-medium text-purple-700">Painel Admin</span>
+          </Link>
+        )}
       </nav>
 
       <div className="p-4 border-t border-gray-200 dark:border-gray-800">

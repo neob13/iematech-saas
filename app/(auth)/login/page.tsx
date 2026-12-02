@@ -17,7 +17,7 @@ export default function LoginPage() {
     setError("")
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/login/`, {
+      const response = await fetch("/api/login/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
@@ -26,9 +26,11 @@ export default function LoginPage() {
       const data = await response.json()
 
       if (response.ok && data.success) {
+        setLoading(false)
         const searchParams = new URLSearchParams(window.location.search)
         const callbackUrl = searchParams.get("callbackUrl") || "/dashboard"
         router.push(callbackUrl)
+        router.refresh()
       } else {
         setError(data.message || "Usuário ou senha incorretos")
         setLoading(false)

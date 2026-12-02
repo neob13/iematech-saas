@@ -25,7 +25,7 @@ export default function MatchPage() {
   const [matches, setMatches] = useState<Property[]>([])
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/propriedades/`)
+    fetch("/api/propriedades/")
       .then((r) => r.json())
       .then((data) => {
         setProperties(data.properties || [])

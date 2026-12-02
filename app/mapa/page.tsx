@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, Suspense } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import dynamic from "next/dynamic"
 import { MapPin, Activity, TrendingUp, Droplets, ShieldCheck, Search, Mountain, RefreshCw } from "lucide-react"
 import { Input } from "@/components/ui/input"
@@ -35,7 +36,11 @@ interface SoloAguaData {
   atualizado_em: string
 }
 
-export default function MapaPage() {
+function MapaPageContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const municipioQuery = searchParams.get("municipio") || ""
+
   const [properties, setProperties] = useState<Property[]>([])
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null)
   const [loading, setLoading] = useState(true)
@@ -55,6 +60,14 @@ export default function MapaPage() {
       })
       .catch(() => setLoading(false))
   }, [])
+
+  // Deep linking: auto-search municipality from URL query param
+  useEffect(() => {
+    if (!municipioQuery || buscaMunicipio) return
+    setMunicipioInput(municipioQuery)
+    buscarSoloAgua(municipioQuery)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [municipioQuery, buscaMunicipio])
 
   const filteredProperties = properties.filter((p) => {
     const matchesSearch = p.nome.toLowerCase().includes(searchTerm.toLowerCase()) || p.cidade?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -139,48 +152,23 @@ export default function MapaPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <Mountain className="w-4 h-4" />
-                  Solo: {soloAgua.municipio.nome}
-                </CardTitle>
-                <CardDescription>{soloAgua.municipio.estado} • Região: {soloAgua.municipio.regiaoSub || soloAgua.municipio.regiao}</CardDescription>
+                  <CardTitle className="text-sm">Solo: {soloAgua.municipio.nome}</CardTitle>
+                </div>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Tipo</span>
-                  <span className="font-medium">{soloAgua.solo.tipo}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Textura</span>
-                  <span className="font-medium">{soloAgua.solo.textura}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Drenagem</span>
-                  <span className="font-medium">{soloAgua.solo.drenagem}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Fertilidade</span>
-                  <span className="font-medium">{soloAgua.solo.fertilidade}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Profundidade</span>
-                  <span className="font-medium">{soloAgua.solo.profundidade}</span>
-                </div>
-                <div className="pt-3 border-t border-border text-xs text-muted-foreground">
-                  {soloAgua.solo.descricao}
-                </div>
-              </CardContent>
+              <CardDescription>{soloAgua.municipio.estado} • Região: {soloAgua.municipio.regiaoSub || soloAgua.municipio.regiao}</CardDescription>
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <Droplets className="w-4 h-4" />
-                  Disponibilidade de Água
-                </CardTitle>
-                <Badge variant={soloAgua.agua.disponibilidade === "Alta" ? "default" : soloAgua.agua.disponibilidade === "Média" ? "warning" : "destructive"}>
-                  {soloAgua.agua.disponibilidade}
-                </Badge>
+                  <CardTitle className="text-sm">Disponibilidade de Água</CardTitle>
+                </div>
               </CardHeader>
+              <Badge variant={soloAgua.agua.disponibilidade === "Alta" ? "default" : soloAgua.agua.disponibilidade === "Média" ? "warning" : "destructive"}>
+                {soloAgua.agua.disponibilidade}
+              </Badge>
               <CardContent className="space-y-3">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Rio próximo</span>
@@ -201,10 +189,10 @@ export default function MapaPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4" />
-                  Fonte dos Dados
-                </CardTitle>
+                  <CardTitle className="text-sm">Fonte dos Dados</CardTitle>
+                </div>
               </CardHeader>
               <CardContent className="space-y-2">
                 <div className="flex justify-between text-sm">
@@ -270,5 +258,13 @@ export default function MapaPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function MapaPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center p-4">Carregando mapa...</div>}>
+      <MapaPageContent />
+    </Suspense>
   )
 }

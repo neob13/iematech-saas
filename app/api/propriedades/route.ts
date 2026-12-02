@@ -61,6 +61,16 @@ export async function GET(request: Request) {
         classificacao_risco: p.classificacao_risco,
       })) || []
 
+      // Se o Supabase estiver configurado mas não retornar linhas (ex: RLS do anon),
+      // faz fallback para os dados hardcoded de Goiás para o mapa não ficar vazio
+      if (!properties || properties.length === 0) {
+        let filtered = PROPERTIES_HARDCODED
+        if (tipo) filtered = filtered.filter((p) => p.tipo === tipo)
+        if (estado) filtered = filtered.filter((p) => p.estado === estado)
+        if (risco) filtered = filtered.filter((p) => p.classificacao_risco === risco)
+        return NextResponse.json({ properties: filtered.slice(0, limit), total: filtered.length, source: "hardcoded" })
+      }
+
       return NextResponse.json({ properties, total: properties.length })
     } catch {
       // Fallback para dados hardcoded em caso de erro

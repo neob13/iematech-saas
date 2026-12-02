@@ -44,6 +44,7 @@ interface GeoMapProps {
   properties: Property[]
   onPropertySelect: (id: string) => void
   selectedId?: string | null
+  onFlyTo?: (lon: number, lat: number, zoom?: number) => void
 }
 
 const RISCO_COLORS: Record<string, string> = {
@@ -118,7 +119,7 @@ function terrain3DStyle(): maplibregl.StyleSpecification {
   }
 }
 
-export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps) {
+export function GeoMap({ properties, onPropertySelect, selectedId, onFlyTo }: GeoMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const markers = useRef<maplibregl.Marker[]>([])
@@ -177,16 +178,8 @@ export function GeoMap({ properties, onPropertySelect, selectedId }: GeoMapProps
         setIsLoaded(true)
       })
     } catch (e) {
-      console.error("Error initializing map:", e)
+      console.error("Failed to initialize map:", e)
       setIsLoaded(true)
-    }
-
-    return () => {
-      if (map.current) {
-        map.current.remove()
-        map.current = null
-      }
-      setIsLoaded(false)
     }
   }, [mapStyle, userLocation])
 
@@ -429,9 +422,10 @@ export interface GeoMapPageProps {
   properties: Property[]
   selectedProperty?: Property | null
   onPropertySelect: (id: string) => void
+  onFlyTo?: (lon: number, lat: number, zoom?: number) => void
 }
 
-export function GeoMapPage({ properties, selectedProperty, onPropertySelect }: GeoMapPageProps) {
+export function GeoMapPage({ properties, selectedProperty, onPropertySelect, onFlyTo }: GeoMapPageProps) {
   const [filterRisco, setFilterRisco] = useState<string | null>(null)
 
   const filteredProperties = filterRisco
@@ -441,7 +435,7 @@ export function GeoMapPage({ properties, selectedProperty, onPropertySelect }: G
   return (
     <div className="flex flex-col lg:flex-row h-full w-full overflow-hidden bg-background rounded-lg border border-border">
       <div className="flex-1 h-full relative min-h-[300px]">
-        <GeoMap properties={filteredProperties} onPropertySelect={onPropertySelect} selectedId={selectedProperty?.id ?? null} />
+        <GeoMap properties={filteredProperties} onPropertySelect={onPropertySelect} selectedId={selectedProperty?.id ?? null} onFlyTo={onFlyTo} />
       </div>
       <div className="w-full lg:w-80 h-full bg-background border-t lg:border-t-0 lg:border-l border-border p-4 overflow-y-auto min-h-[300px]">
         <div className="flex items-center justify-between mb-4">

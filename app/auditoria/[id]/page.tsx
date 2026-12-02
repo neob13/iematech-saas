@@ -30,7 +30,7 @@ export default function AuditoriaPage({ params }: AuditoriaPageProps) {
   const litrosEfetivo = litrosOverride ? parseFloat(litrosOverride) : parseFloat(consumoInfo?.litros || "50")
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/propriedades/`)
+    fetch("/api/propriedades/")
       .then((r) => r.json())
       .then((data) => {
         const prop = (data.properties || []).find((p: any) => p.id === params.id)
