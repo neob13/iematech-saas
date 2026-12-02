@@ -201,13 +201,13 @@ export default function HomePage() {
           <div className="text-center mb-12">
             <Badge className="mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-medium uppercase tracking-wider">
               <Droplets className="w-3 h-3" />
-              Water Intelligence for Rural Businesses
+              Inteligência Hídrica para Negócios Rurais
             </Badge>
             <h1 className="text-4xl md:text-5xl lg:text-7xl font-bold tracking-tight mb-6 leading-tight">
-              Buy and sell ranches with a <span className="text-primary">guaranteed year-round water supply</span>.
+              Compre e venda fazendas com <span className="text-primary">água garantida o ano inteiro</span>.
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10">
-              IemaTech analyzes a property's satellite history to reveal its actual water availability — both during the rainy season and at the peak of the dry season. Avoid massive financial losses from land that dries up during droughts, and close deals with technical certainty.
+              O IemaTech analisa o histórico de satélite de uma propriedade para revelar sua disponibilidade hídrica real — tanto na estação chuvosa quanto no pico da seca. Evite perdas financeiras massivas com terras que secam durante as secas, e feche negócios com certeza técnica.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Button size="lg" className="px-8 py-3 text-lg bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors" asChild>
