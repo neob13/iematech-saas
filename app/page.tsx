@@ -4,24 +4,40 @@ import { useEffect, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { MapPin, Activity, TrendingUp, Droplets, ShieldCheck, Flame, Users, Target, Menu, X } from "lucide-react"
+import { MapPin, Activity, TrendingUp, Droplets, ShieldCheck, Flame, Users, Target, Menu, X, FileText, Search } from "lucide-react"
 
 const stats = [
-  { label: "Propriedades mapeadas", value: "18", icon: "MapPin", desc: "Regiões de interesse catalogadas" },
-  { label: "Índice de Resiliência Hídrica", value: "98.29%", icon: "Droplets", desc: "Score de disponibilidade de água" },
-  { label: "Precisão U-Net (IoU)", value: "0.9743", icon: "Target", desc: "Intersection over Union" },
-  { label: "ROIs analisadas", value: "36", icon: "Users", desc: "18 ROIs × 2 estações" },
+  { label: "Precisão de Mapeamento", value: "97.4%", icon: "Target", desc: "Validado com imagens de alta resolução" },
+  { label: "Análise Chuva vs. Seca", value: "36 ROIs", icon: "Activity", desc: "Comparativo histórico das 2 estações críticas" },
+  { label: "Score de Segurança Hídrica", value: "98.3%", icon: "Droplets", desc: "Índice proprietário de estabilidade da água" },
+  { label: "Propriedades Mapeadas", value: "18+", icon: "MapPin", desc: "Regiões de interesse catalogadas" },
 ]
 
 const IconMap: Record<string, any> = {
-  MapPin, Activity, TrendingUp, Droplets, ShieldCheck, Flame, Users, Target,
+  MapPin, Activity, TrendingUp, Droplets, ShieldCheck, Flame, Users, Target, FileText, Search,
 }
 
-const features = [
-  { title: "Auditoria Hídrica Automática", desc: "Análise de lâminas d'água, açudes e canais via sensoriamento remoto (Sentinel-2) com arquitetura U-Net.", icon: "ShieldCheck" },
-  { title: "Índice de Resiliência Hídrica", desc: "Previsão do comportamento hídrico ao longo do ano com séries temporais e XGBoost. Identifique riscos de seca severa.", icon: "Activity" },
-  { title: "Clusterização OPTICS", desc: "Agrupamento de estruturas hídricas na paisagem para identificar depressões viáveis para barramentos.", icon: "Flame" },
-  { title: "Ranking de Compra de Terras", desc: "Motor de compatibilização paramétrica que ranqueia propriedades com base na demanda de água do seu rebanho.", icon: "Target" },
+const pillars = [
+  {
+    title: "Mapeamento Hídrico Completo",
+    desc: "Identificamos automaticamente todos os açudes, nascentes, cursos d'água e corpos hídricos da fazenda via satélite — sem precisar percorrer a propriedade a pé.",
+    icon: "ShieldCheck"
+  },
+  {
+    title: "Teste de Resistência à Seca",
+    desc: "Mostramos como os açudes da fazenda se comportaram nos últimos anos no pico da seca (agosto/setembro), revelando se o abastecimento resiste a períodos críticos.",
+    icon: "Activity"
+  },
+  {
+    title: "Potencial para Novos Açudes",
+    desc: "Mapeamos feições naturais do terreno onde é mais viável e econômico construir novos barramentos e reservatórios para ampliar a reserva hídrica da propriedade.",
+    icon: "Flame"
+  },
+  {
+    title: "Capacidade de Suporte do Rebanho",
+    desc: "Cruzamos o volume de água da fazenda com o tamanho do seu rebanho para determinar exatamente quantas cabeças de gado a propriedade suporta com segurança.",
+    icon: "Target"
+  },
 ]
 
 export default function HomePage() {
@@ -120,26 +136,40 @@ export default function HomePage() {
           <div className="text-center mb-12">
             <Badge className="mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-medium uppercase tracking-wider">
               <Droplets className="w-3 h-3" />
-              SaaS de Inteligência Geoespacial Hídrica
+              Water Intelligence for Rural Businesses
             </Badge>
             <h1 className="text-4xl md:text-5xl lg:text-7xl font-bold tracking-tight mb-6 leading-tight">
-              Compre terras com<span className="text-primary"> água garantida.</span>
+              Buy and sell farms with a <span className="text-primary">guaranteed year-round water supply</span>.
             </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              O IemaTech automatiza a prospecção, mapeamento e recomendação de propriedades rurais com base na disponibilidade real e prevista de corpos d'água. Elimine o risco de adquirir uma terra com passivo hídrico.
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10">
+              IemaTech analyzes a property's satellite history to reveal its actual water availability — both during the rainy season and at the peak of the dry season. Avoid massive financial losses from land that dries up during droughts, and close deals with technical certainty.
             </p>
+            <div className="flex flex-col sm:flex-row justify-center gap-4">
+              <Button size="lg" className="px-8 py-3 text-lg bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors" asChild>
+                <a href="/mapa">
+                  <Search className="w-5 h-5 mr-2" />
+                  Check a Property
+                </a>
+              </Button>
+              <Button size="lg" variant="outline" className="px-8 py-3 text-lg" asChild>
+                <a href="/mapa">
+                  <FileText className="w-5 h-5 mr-2" />
+                  View Sample Report
+                </a>
+              </Button>
+            </div>
           </div>
 
           <div className="grid md:grid-cols-2 gap-8 items-center">
             <div className="space-y-6">
-              {features.map((feature) => {
-                const Icon = IconMap[feature.icon]
+              {pillars.map((pillar) => {
+                const Icon = IconMap[pillar.icon]
                 return (
-                  <div key={feature.title} className="flex items-center gap-3 p-4 rounded-xl border border-border bg-muted/50 cursor-pointer hover:border-primary/30 transition-colors">
+                  <div key={pillar.title} className="flex items-center gap-3 p-4 rounded-xl border border-border bg-muted/50 cursor-pointer hover:border-primary/30 transition-colors">
                     <Icon className="w-5 h-5 text-primary" />
                     <div>
-                      <p className="font-medium text-foreground">{feature.title}</p>
-                      <p className="text-sm text-muted-foreground">{feature.desc}</p>
+                      <p className="font-medium text-foreground">{pillar.title}</p>
+                      <p className="text-sm text-muted-foreground">{pillar.desc}</p>
                     </div>
                   </div>
                 )
@@ -155,27 +185,19 @@ export default function HomePage() {
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                        <span className="text-sm font-medium text-foreground">Propriedade Ativa</span>
+                        <span className="text-sm font-medium text-foreground">🟢 Selo "Água Garantida" (Baixo Risco)</span>
                       </div>
                       <Badge variant="default" className="bg-green-100 text-green-700">
                         Baixo Risco
                       </Badge>
                     </div>
                     <h3 className="font-semibold text-foreground">Fazenda Santa Luzia - GO</h3>
-                    <p className="text-sm text-muted-foreground">85% cobertura hídrica (chuva) | 72% (seca)</p>
+                    <p className="text-sm text-muted-foreground mb-3">Durante a chuva: 85% cobertura hídrica ativa | No pico da seca: 72% retenção (Alta estabilidade)</p>
+                    <p className="text-sm text-foreground font-medium">Capacidade estimada: Suporta até 1.200 cabeças de gado sem risco de escassez hídrica</p>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-
-          <div className="mt-16 flex flex-col sm:flex-row justify-center gap-4">
-            <a href="/mapa" className="px-8 py-3 text-lg bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
-              Explorar Propriedades
-            </a>
-            <Button variant="outline" className="px-8 py-3 text-lg" asChild>
-              <a href="/login">Acessar Dashboard</a>
-            </Button>
           </div>
         </div>
       </section>
@@ -210,17 +232,17 @@ export default function HomePage() {
             </p>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {features.map((feature) => {
-              const Icon = IconMap[feature.icon]
+            {pillars.map((pillar) => {
+              const Icon = IconMap[pillar.icon]
               return (
-                <Card key={feature.title} className="border-border hover:border-primary/30 transition-colors cursor-pointer hover:shadow-md transition-shadow" onClick={() => window.location.href = "/mapa"}>
+                <Card key={pillar.title} className="border-border hover:border-primary/30 transition-colors cursor-pointer hover:shadow-md transition-shadow" onClick={() => window.location.href = "/mapa"}>
                   <CardContent className="p-4 sm:p-6">
                     <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary mb-4 sm:mb-6">
                       <Icon />
                     </div>
-                    <CardTitle className="font-semibold">{feature.title}</CardTitle>
+                    <CardTitle className="font-semibold">{pillar.title}</CardTitle>
                     <CardDescription className="text-sm text-muted-foreground leading-relaxed">
-                      {feature.desc}
+                      {pillar.desc}
                     </CardDescription>
                   </CardContent>
                 </Card>
@@ -243,10 +265,13 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <a href="/mapa" className="px-8 py-3 text-lg bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
-                  Ver Mapa de Propriedades
-                </a>
-                <Button variant="outline" className="px-8 py-3 text-lg" asChild>
+                <Button size="lg" className="px-8 py-3 text-lg bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors" asChild>
+                  <a href="/mapa">
+                    <Search className="w-5 h-5 mr-2" />
+                    Ver Mapa de Propriedades
+                  </a>
+                </Button>
+                <Button size="lg" variant="outline" className="px-8 py-3 text-lg" asChild>
                   <a href="/login">Entrar na Plataforma</a>
                 </Button>
               </div>
