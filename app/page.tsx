@@ -213,7 +213,7 @@ export default function HomePage() {
               <Button size="lg" className="px-8 py-3 text-lg bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors" asChild>
                 <a href="/mapa">
                   <Search className="w-5 h-5 mr-2" />
-                  Analyze a Property
+                  Analisar uma Propriedade
                 </a>
               </Button>
               <Button size="lg" variant="outline" className="px-8 py-3 text-lg" asChild>
