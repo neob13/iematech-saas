@@ -4,6 +4,11 @@ import { useEffect, useState, useRef, useCallback } from "react"
 import * as maplibregl from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
 import { useRouter } from "next/navigation"
+
+// Configure MapLibre worker URL (self-hosted to avoid MIME/404 issues in Next.js)
+if (typeof window !== "undefined") {
+  maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs")
+}
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
